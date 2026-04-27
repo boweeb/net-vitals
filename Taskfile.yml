@@ -24,6 +24,12 @@ tasks:
     cmds:
       - go test {{.PKG}}
 
+  format:
+    desc: Format Go sources with gofmt.
+    aliases: [fmt]
+    cmds:
+      - gofmt -w .
+
   lint:
     desc: Run gofmt and go vet.
     cmds:

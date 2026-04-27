@@ -49,7 +49,8 @@ Use the Taskfile rather than ad-hoc commands when possible.
 
 - `task build`  — `go build ./...`
 - `task test`   — `go test ./...`
-- `task lint`   — `gofmt` + `go vet`
+- `task format` (alias `task fmt`) — `gofmt -w .`
+- `task lint`   — `gofmt -l` + `go vet`
 - `task run`    — run the stub binary against `configs/config.example.yaml`
 - `go build ./...` — sanity check that the skeleton still compiles
 
@@ -69,9 +70,3 @@ Use the Taskfile rather than ad-hoc commands when possible.
 - Future degraded latency threshold: `0.250` seconds.
 - Future packet-loss model: 4-packet burst per ticker cycle.
 - Grafana is scaffolded for automatic provisioning.
-
-## Definition of Done
-
-When wrapping up a task, run `~/.config/agents/skills/definition-of-done/scripts/verify.sh`
-and summarize which checks were applicable, passed, or skipped. Skipping is fine
-when a target legitimately does not exist yet — say so explicitly.

@@ -1,13 +1,13 @@
 // Command netvitals is the NetVitals exporter entrypoint.
 //
-// Day 0: the entrypoint is a thin stub. It accepts a -config flag, logs a
-// startup message, and exits cleanly. Real configuration loading, probing,
-// and metrics serving are added in later phases.
+// Day 1: load and validate configuration on startup, then exit cleanly. The
+// probe engine, metrics collector, and HTTP server are wired in later phases.
 package main
 
 import (
 	"flag"
 	"log"
+	"os"
 
 	"github.com/boweeb/net-vitals/internal/config"
 )
@@ -16,10 +16,24 @@ func main() {
 	configPath := flag.String("config", "configs/config.example.yaml", "path to config.yaml")
 	flag.Parse()
 
-	log.Printf("netvitals: starting (config=%s)", *configPath)
+	cfg, err := config.Load(*configPath)
+	if err != nil {
+		log.Printf("netvitals: config error: %v", err)
+		os.Exit(1)
+	}
 
-	// TODO(day-1): load and validate configuration via config.Load.
-	_ = config.Placeholder{}
+	log.Printf(
+		"netvitals: config loaded (path=%s interval=%s gateway=%s local=%d remote=%d outlier_rejection=%t bind=%s:%d)",
+		*configPath,
+		cfg.Interval,
+		cfg.Gateway,
+		len(cfg.Zones.Local),
+		len(cfg.Zones.Remote),
+		cfg.OutlierRejection,
+		cfg.BindAddr,
+		cfg.Port,
+	)
 
+	// TODO(day-2): start the probe engine, metrics collector, and HTTP server.
 	log.Printf("netvitals: stub exit (no probe engine yet)")
 }

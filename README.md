@@ -4,11 +4,11 @@ NetVitals is a Prometheus exporter that performs dual-zone ICMP probing — a
 Local LAN gateway plus a pool of Remote Anycast endpoints — and exposes a
 status code derived from a documented truth table.
 
-This repository is currently in **Day 0** scaffolding. The application skeleton
-compiles and the workflow commands run, but no probing, metrics, or status
-logic is implemented yet. See [docs/day-0.md](./docs/day-0.md) and
-[docs/day-1.md](./docs/day-1.md) for the active plan, and [docs/TDD.md](./docs/TDD.md)
-for the design.
+**Day 1** is complete: the binary loads and validates `config.yaml`, applies
+environment overrides for the HTTP bind, and fails fast on bad input. Probing,
+metrics, status evaluation, and the HTTP server itself are still deferred.
+See [docs/day-0.md](./docs/day-0.md) and [docs/day-1.md](./docs/day-1.md) for
+the active plan, and [docs/TDD.md](./docs/TDD.md) for the design.
 
 ## Quickstart
 
@@ -16,8 +16,11 @@ for the design.
 # Build the stub binary.
 task build
 
-# Run unit tests (none yet, but the target is wired).
+# Run unit tests.
 task test
+
+# Format Go sources (alias: task fmt).
+task format
 
 # Lint with gofmt + go vet.
 task lint
