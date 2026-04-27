@@ -1,14 +1,20 @@
-# NetVitals visualization stack.
+# NetVitals visualization stack (Day 6).
 #
-# Day 0: this file declares the intended services and provisioning mounts at
-# a high level. Real scrape targets, alerting, and dashboards land in later
-# phases. The exporter itself runs natively under systemd, not in this stack.
+# The exporter runs natively on the host under systemd; this stack runs only
+# Prometheus and Grafana. The `extra_hosts: host.docker.internal:host-gateway`
+# entry makes Prometheus on Linux resolve the host bridge IP via the same
+# hostname Docker Desktop uses on macOS / Windows, so deploy/prometheus/
+# prometheus.yml stays portable across hosts.
+#
+# Day 7 finalizes recording rules and dashboards on top of this stack.
 
 services:
   prometheus:
     image: prom/prometheus:latest
     container_name: netvitals-prometheus
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./deploy/prometheus/rules:/etc/prometheus/rules:ro

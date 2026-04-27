@@ -1,6 +1,17 @@
-# NetVitals Prometheus configuration (Day 0 scaffolding).
+# NetVitals Prometheus configuration (Day 6).
 #
-# Real scrape tuning, alerting, and federation live in later phases.
+# The exporter runs natively under systemd on the host, not inside this
+# compose stack. Prometheus reaches it over the host network. The Linux
+# path is wired in docker-compose.yml via:
+#   extra_hosts:
+#     - "host.docker.internal:host-gateway"
+# That gives the prometheus container a stable hostname for the host bridge
+# IP, matching the macOS / Windows Docker Desktop convention. The scrape
+# target below resolves the same way on every supported platform.
+#
+# If your exporter binds to a non-default port via NETVITALS_PORT, update
+# the target here to match. Long-term recording rules and alerting are
+# explicitly Day 7+ and Section 8 work (see docs/PLAN.md, docs/TDD.md).
 
 global:
   scrape_interval: 30s
@@ -18,8 +29,4 @@ scrape_configs:
   - job_name: netvitals
     static_configs:
       - targets:
-          # The exporter runs natively under systemd on the host. From inside
-          # the docker network, host.docker.internal resolves to the host on
-          # Docker Desktop; on Linux you may need to add an extra_hosts entry
-          # or use the host network. Adjust as part of deployment wiring.
           - host.docker.internal:9876

@@ -1,12 +1,27 @@
-# NetVitals systemd unit (Day 0 placeholder).
+# NetVitals systemd unit (Day 6).
 #
-# Real installation will be wired up via the Taskfile in a later phase, with
-# `setcap cap_net_raw+ep` applied to the binary so it can open ICMP raw
-# sockets as a non-root user. Edit ExecStart, User, and EnvironmentFile to
-# match the deployed paths before enabling.
+# Day 6 scope: a real host install path. The exporter binary is expected at
+# /usr/local/bin/netvitals with cap_net_raw+ep applied via `setcap`, the YAML
+# config at /etc/netvitals/config.yaml, and the optional environment file at
+# /etc/netvitals/netvitals.env. The Taskfile `install` target writes the same
+# paths; capability expectations stay aligned between the two.
+#
+# Capability model: file capabilities on the binary grant CAP_NET_RAW for
+# ICMP raw sockets. CapabilityBoundingSet pins the maximum capability set
+# the service can ever hold; AmbientCapabilities makes the same capability
+# inheritable when the binary is exec'd. The two together are deliberate
+# defense-in-depth: even if the file capability is ever cleared (e.g. after
+# a `task install` is skipped), systemd still grants CAP_NET_RAW at exec
+# and nothing else.
+#
+# Hardening directives are tuned for an exporter that does ICMP probing and
+# nothing else: no filesystem writes, no module loading, no namespace setup.
+# Out-of-scope work that does NOT belong here lives in docs/PLAN.md Day 7
+# and TDD.md Section 8.
 
 [Unit]
 Description=NetVitals Prometheus Exporter
+Documentation=https://github.com/boweeb/net-vitals
 After=network-online.target
 Wants=network-online.target
 
@@ -19,13 +34,40 @@ ExecStart=/usr/local/bin/netvitals -config /etc/netvitals/config.yaml
 Restart=on-failure
 RestartSec=5s
 
-# Defense-in-depth alongside file capabilities on the binary.
+# Capability model. CAP_NET_RAW is the only capability the exporter needs.
 CapabilityBoundingSet=CAP_NET_RAW
 AmbientCapabilities=CAP_NET_RAW
 NoNewPrivileges=true
+UMask=0077
+
+# Filesystem isolation. The exporter only reads its config; it does not
+# write state or touch user homes.
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+ReadOnlyPaths=/etc/netvitals
+
+# Kernel and process isolation. The exporter does not load modules, tune
+# kernel state, or manage cgroups; deny those surfaces explicitly.
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+
+# Process privilege boundary. ICMP raw sockets need AF_INET / AF_INET6 only.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap
 
 [Install]
 WantedBy=multi-user.target

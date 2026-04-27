@@ -2,12 +2,14 @@
 
 NetVitals is a Prometheus exporter that performs dual-zone ICMP probing — a
 Local LAN gateway plus a pool of Remote Anycast endpoints — and exposes a
-status code derived from a documented truth table.
+status code derived from a documented truth table. See
+[docs/TDD.md](./docs/TDD.md) for the design and
+[docs/PLAN.md](./docs/PLAN.md) for the day-by-day implementation plan.
 
 ## Quickstart
 
 ```sh
-# Build the stub binary.
+# Compile the binary.
 task build
 
 # Run unit tests.
@@ -19,17 +21,91 @@ task format
 # Lint with gofmt + go vet.
 task lint
 
-# Run the stub against the example config.
+# Run against the example config (apply cap_net_raw first if probing live).
 task run
 ```
 
-You can also use the underlying Go tooling directly:
+## Configuration
+
+See [configs/config.example.yaml](./configs/config.example.yaml) for the shape
+of the configuration file. The exporter binds via the environment variables
+`NETVITALS_BIND_ADDR` (default `0.0.0.0`) and `NETVITALS_PORT` (default
+`9876`). All probe targets must be IP literals — DNS lookups during outages
+are not allowed.
+
+The exporter exposes three HTTP endpoints:
+
+- `GET /metrics` — Prometheus exposition.
+- `GET /healthz` — liveness; always 200 once the process is running.
+- `GET /readyz` — readiness; 200 once the first probe cycle has published.
+
+## Deployment
+
+NetVitals runs natively under systemd on the target host. The visualization
+stack (Prometheus + Grafana) runs from `docker-compose.yml` and reaches the
+exporter over the host network.
+
+### Install on the host
 
 ```sh
-go build ./...
-go test ./...
-go vet ./...
+# Build, install, and apply cap_net_raw to the installed binary.
+task install
+
+# Enable and start the service.
+sudo systemctl enable --now netvitals
+
+# Confirm it is up.
+systemctl status netvitals
+curl -s http://localhost:9876/readyz
 ```
+
+`task install` performs these steps:
+
+1. Creates the `netvitals` system user and group if missing.
+2. Installs the binary at `/usr/local/bin/netvitals` and applies
+   `cap_net_raw+ep` so the unprivileged service can open ICMP raw sockets.
+3. Seeds `/etc/netvitals/config.yaml` from the example config and
+   `/etc/netvitals/netvitals.env` from the example env file (existing files
+   are preserved).
+4. Installs the systemd unit at `/etc/systemd/system/netvitals.service` and
+   reloads systemd.
+
+To remove the service:
+
+```sh
+task uninstall
+```
+
+Uninstall stops and disables the unit, removes the binary and unit file,
+and reloads systemd. The `/etc/netvitals` config tree is preserved on
+purpose so an upgrade path does not drop operator state.
+
+### Capability model
+
+The exporter only needs `CAP_NET_RAW` to open ICMP sockets. The systemd
+unit at [deploy/systemd/netvitals.service](./deploy/systemd/netvitals.service)
+keeps capability handling in two places for defense-in-depth:
+
+- File capability on the binary: `setcap cap_net_raw+ep` applied by
+  `task install` (or `task setcap` for an in-place dev binary).
+- Systemd directives: `CapabilityBoundingSet=CAP_NET_RAW`,
+  `AmbientCapabilities=CAP_NET_RAW`, plus `NoNewPrivileges=true` and the
+  hardening directives documented in the unit file.
+
+### Visualization stack
+
+```sh
+docker compose up -d prometheus grafana
+```
+
+Prometheus listens on `:9090`, Grafana on `:3000`. The compose file maps
+`host.docker.internal` to `host-gateway` so
+[deploy/prometheus/prometheus.yml](./deploy/prometheus/prometheus.yml) can
+scrape the host-resident exporter at `host.docker.internal:9876` on Linux,
+macOS, and Windows. Update the target if you change `NETVITALS_PORT`.
+
+Long-term recording rules and Grafana dashboards are intentionally minimal
+in this phase; Day 7 finalizes both on top of the stable metric schema.
 
 ## Layout
 
@@ -39,14 +115,8 @@ internal/config/      # config types, loading, validation
 internal/probe/       # ICMP probe engine and ticker loop
 internal/metrics/     # prometheus.Collector implementation
 internal/status/      # status truth-table evaluation
+internal/server/      # HTTP handler (/metrics, /healthz, /readyz)
 configs/              # example configuration
-deploy/               # systemd, prometheus, grafana scaffolding
+deploy/               # systemd unit, prometheus and grafana scaffolding
 docs/                 # planning and design docs
 ```
-
-## Configuration
-
-See [configs/config.example.yaml](./configs/config.example.yaml) for the shape
-of the configuration file. The exporter binds via the environment variables
-`NETVITALS_BIND_ADDR` and `NETVITALS_PORT`. All probe targets must be IP
-literals — DNS lookups during outages are not allowed.
