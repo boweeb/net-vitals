@@ -34,6 +34,7 @@ func main() {
 		cfg.Port,
 	)
 
-	// TODO(day-2): start the probe engine, metrics collector, and HTTP server.
-	log.Printf("netvitals: stub exit (no probe engine yet)")
+	// TODO(day-5): wire the probe.Engine, metrics collector, and HTTP
+	// server together; the engine library landed in Day 3.
+	log.Printf("netvitals: stub exit (engine not yet wired into main)")
 }
