@@ -11,9 +11,11 @@ interval: 30s
 gateway: 192.168.1.1
 
 zones:
-  # Local LAN infrastructure (gateway, APs, switches).
+  # Diagnostic local LAN infrastructure (APs, switches). The gateway is
+  # already covered by the explicit `gateway` field above and must not be
+  # repeated here, or /metrics would emit duplicate {zone,target} samples.
   local:
-    - 192.168.1.1
+    - 192.168.1.2
   # Remote anycast endpoints.
   remote:
     - 1.1.1.1
