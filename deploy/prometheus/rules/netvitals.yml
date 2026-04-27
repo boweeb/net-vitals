@@ -1,0 +1,19 @@
+# NetVitals Prometheus recording rules (Day 0 scaffolding).
+#
+# These rules support the long-term retention story from docs/TDD.md. Real
+# expressions are placeholders until the exporter publishes its metrics.
+
+groups:
+  - name: netvitals.recording
+    interval: 1m
+    rules:
+      # 1-hour rolling average latency for the remote composite metric.
+      # TODO(post-day-1): replace with the real netvitals_* expression once
+      # the exporter publishes metrics.
+      - record: netvitals:latency:1h_avg
+        expr: avg_over_time(netvitals_composite_latency_seconds[1h])
+
+      # Daily availability ratio derived from the status code.
+      # ONLINE (0) is treated as available; everything else is unavailable.
+      - record: netvitals:availability:1d_ratio
+        expr: avg_over_time((netvitals_status_code == bool 0)[1d:])

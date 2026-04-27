@@ -1,0 +1,31 @@
+# NetVitals systemd unit (Day 0 placeholder).
+#
+# Real installation will be wired up via the Taskfile in a later phase, with
+# `setcap cap_net_raw+ep` applied to the binary so it can open ICMP raw
+# sockets as a non-root user. Edit ExecStart, User, and EnvironmentFile to
+# match the deployed paths before enabling.
+
+[Unit]
+Description=NetVitals Prometheus Exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=netvitals
+Group=netvitals
+EnvironmentFile=-/etc/netvitals/netvitals.env
+ExecStart=/usr/local/bin/netvitals -config /etc/netvitals/config.yaml
+Restart=on-failure
+RestartSec=5s
+
+# Defense-in-depth alongside file capabilities on the binary.
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+# NetVitals Grafana dashboard provisioning (Day 0 scaffolding).
+# Loads any *.json dashboard files from the mounted dashboards directory.
+
+apiVersion: 1
+
+providers:
+  - name: NetVitals
+    orgId: 1
+    folder: NetVitals
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

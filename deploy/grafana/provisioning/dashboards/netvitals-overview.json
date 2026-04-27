@@ -1,0 +1,22 @@
+{
+  "title": "NetVitals Overview",
+  "uid": "netvitals-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["netvitals"],
+  "timezone": "browser",
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "text",
+      "title": "Day 0 placeholder",
+      "id": 1,
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "NetVitals dashboard placeholder. Real panels for `netvitals_status_code`, `netvitals_latency_seconds`, `netvitals_packet_loss_ratio`, and `netvitals_composite_latency_seconds` land in a later phase."
+      }
+    }
+  ]
+}

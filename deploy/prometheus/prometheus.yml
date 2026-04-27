@@ -1,0 +1,25 @@
+# NetVitals Prometheus configuration (Day 0 scaffolding).
+#
+# Real scrape tuning, alerting, and federation live in later phases.
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+
+  - job_name: netvitals
+    static_configs:
+      - targets:
+          # The exporter runs natively under systemd on the host. From inside
+          # the docker network, host.docker.internal resolves to the host on
+          # Docker Desktop; on Linux you may need to add an extra_hosts entry
+          # or use the host network. Adjust as part of deployment wiring.
+          - host.docker.internal:9876

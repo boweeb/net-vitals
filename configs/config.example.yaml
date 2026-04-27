@@ -1,0 +1,29 @@
+# NetVitals example configuration.
+#
+# Day 0: this file documents the intended shape. Day 1 implements parsing
+# and validation. All targets must be IP literals — DNS lookups during
+# outages are not allowed.
+
+# Probe ticker interval.
+interval: 30s
+
+# Local gateway IP. Explicit, not inferred from zones.local.
+gateway: 192.168.1.1
+
+zones:
+  # Local LAN infrastructure (gateway, APs, switches).
+  local:
+    - 192.168.1.1
+  # Remote anycast endpoints.
+  remote:
+    - 1.1.1.1
+    - 8.8.8.8
+    - 9.9.9.9
+    - 208.67.222.222
+
+# Drop min/max from the remote zone before averaging composite latency.
+outlier_rejection: true
+
+# The HTTP bind address and port are read from the environment:
+#   NETVITALS_BIND_ADDR (default: 0.0.0.0)
+#   NETVITALS_PORT      (default: 9876)

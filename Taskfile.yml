@@ -1,0 +1,47 @@
+version: "3"
+
+# NetVitals task runner.
+# Day 0: targets exist and run without error against the stub skeleton.
+
+vars:
+  BINARY: netvitals
+  PKG: ./...
+  CONFIG: configs/config.example.yaml
+
+tasks:
+  default:
+    desc: List available tasks.
+    cmds:
+      - task --list
+
+  build:
+    desc: Compile the stub binary.
+    cmds:
+      - go build -o {{.BINARY}} ./cmd/netvitals
+
+  test:
+    desc: Run unit tests.
+    cmds:
+      - go test {{.PKG}}
+
+  lint:
+    desc: Run gofmt and go vet.
+    cmds:
+      - gofmt -l .
+      - go vet {{.PKG}}
+
+  run:
+    desc: Run the stub binary against the example config.
+    deps: [build]
+    cmds:
+      - ./{{.BINARY}} -config {{.CONFIG}}
+
+  tidy:
+    desc: Run go mod tidy.
+    cmds:
+      - go mod tidy
+
+  clean:
+    desc: Remove build artifacts.
+    cmds:
+      - rm -f {{.BINARY}}
