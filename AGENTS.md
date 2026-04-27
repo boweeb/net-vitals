@@ -1,7 +1,6 @@
 # NetVitals — Agent Guidance
 
 This file gives repo-wide guidance for AI agents working on NetVitals.
-Keep changes small, focused, and aligned with the Day 0 / Day 1 plan in [docs/](./docs/).
 
 ## Project Snapshot
 
@@ -16,14 +15,10 @@ for the full design.
 
 ## Phased Workflow
 
-The repository is being built in explicit phases. Stay inside the current phase
-unless the user redirects you.
+The repository is being built in explicit phases using "Day-N" terminology to represent phases.
+(For example, "day 1", "day 2", "day 3", etc.)
 
-- **Day 0 — scaffolding only.** Repository shape, support files, compile-ready
-  stubs, and high-level declarative infra. No business logic. See [docs/day-0.md](./docs/day-0.md).
-- **Day 1 — kickoff.** Exactly one application-code task: configuration loading
-  and startup validation. See [docs/day-1.md](./docs/day-1.md).
-- **Day 0 plan rationale.** See [docs/day-0-plan.md](./docs/day-0-plan.md).
+See [docs/PLAN.md](./docs/PLAN.md) for implementation plan.
 
 When unsure whether a change belongs in the current phase, prefer doing less
 and leave a TODO marker that names the future phase.
@@ -56,7 +51,6 @@ Use the Taskfile rather than ad-hoc commands when possible.
 
 ## Conventions
 
-- Use repo-relative markdown links inside `docs/` (e.g. `[day-1.md](./day-1.md)`).
 - Keep stubs minimal; do not introduce speculative abstractions.
 - Validate inputs at boundaries (config loading, env vars). Trust internal calls.
 - Targets in config must be IP literals. DNS lookups during outages are forbidden.
