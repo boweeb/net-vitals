@@ -53,6 +53,16 @@ func successResult(lat time.Duration) Result {
 	}
 }
 
+func TestNewEngineDefaultsToProbeWhenNil(t *testing.T) {
+	eng := NewEngine(EngineConfig{}, nil)
+	if eng.probe == nil {
+		t.Fatal("expected default probe func to be installed")
+	}
+	if _, err := eng.probe(context.Background(), "not-an-ip", ZoneRemote); err == nil {
+		t.Fatal("expected default probe func to reject a non-IP target")
+	}
+}
+
 func TestEngineCycleAssembly(t *testing.T) {
 	const ms = time.Millisecond
 
@@ -310,5 +320,128 @@ func TestEngineCancellationBeforeRunPublishesNothing(t *testing.T) {
 	// the post-cycle cancellation check must drop the snapshot.
 	if snap := eng.Snapshot(); snap != nil {
 		t.Errorf("expected no snapshot when context is pre-cancelled, got %+v", snap)
+	}
+}
+
+func TestEngineRunPublishesUpdatedSnapshotOnTick(t *testing.T) {
+	cfg := EngineConfig{
+		Interval: 50 * time.Millisecond,
+		Gateway:  "192.168.1.1",
+		Remote:   []string{"1.1.1.1"},
+	}
+
+	var phase atomic.Int64
+	eng := NewEngine(cfg, func(_ context.Context, target string, zone Zone) (Result, error) {
+		mk := func(lat time.Duration) Result {
+			return Result{
+				Target:     target,
+				Zone:       zone,
+				Sent:       BurstSize,
+				Received:   BurstSize,
+				LossRatio:  0,
+				Latency:    lat,
+				HasLatency: true,
+			}
+		}
+		switch phase.Load() {
+		case 0:
+			if zone == ZoneLocal {
+				return mk(1 * time.Millisecond), nil
+			}
+			return mk(20 * time.Millisecond), nil
+		default:
+			if zone == ZoneLocal {
+				return mk(2 * time.Millisecond), nil
+			}
+			return mk(40 * time.Millisecond), nil
+		}
+	})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- eng.Run(ctx) }()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		snap := eng.Snapshot()
+		if snap != nil && snap.HasRemoteComposite && snap.RemoteComposite == 20*time.Millisecond {
+			break
+		}
+		if time.Now().After(deadline) {
+			cancel()
+			<-done
+			t.Fatal("initial snapshot was not published")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	phase.Store(1)
+	deadline = time.Now().Add(2 * time.Second)
+	for {
+		snap := eng.Snapshot()
+		if snap != nil && snap.HasRemoteComposite && snap.RemoteComposite == 40*time.Millisecond {
+			break
+		}
+		if time.Now().After(deadline) {
+			cancel()
+			<-done
+			t.Fatal("ticked snapshot was not published")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Run returned %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run did not return after cancellation")
+	}
+}
+
+func TestEngineCycleBackfillsEmptyProbeResults(t *testing.T) {
+	cfg := EngineConfig{
+		Interval: time.Hour,
+		Gateway:  "192.168.1.1",
+		Local:    []string{"192.168.1.2"},
+		Remote:   []string{"1.1.1.1"},
+	}
+	eng := NewEngine(cfg, func(context.Context, string, Zone) (Result, error) {
+		return Result{}, errors.New("boom")
+	})
+
+	snap := eng.cycle(context.Background())
+	if snap == nil {
+		t.Fatal("cycle returned nil snapshot")
+	}
+
+	checks := []Result{snap.Gateway, snap.Local[0], snap.Remote[0]}
+	wants := []struct {
+		target string
+		zone   Zone
+	}{
+		{target: cfg.Gateway, zone: ZoneLocal},
+		{target: cfg.Local[0], zone: ZoneLocal},
+		{target: cfg.Remote[0], zone: ZoneRemote},
+	}
+	for i, got := range checks {
+		want := wants[i]
+		if got.Target != want.target {
+			t.Errorf("result[%d] target = %q, want %q", i, got.Target, want.target)
+		}
+		if got.Zone != want.zone {
+			t.Errorf("result[%d] zone = %q, want %q", i, got.Zone, want.zone)
+		}
+		if got.Sent != BurstSize {
+			t.Errorf("result[%d] sent = %d, want %d", i, got.Sent, BurstSize)
+		}
+		if got.LossRatio != 1.0 {
+			t.Errorf("result[%d] loss = %v, want 1.0", i, got.LossRatio)
+		}
+		if got.HasLatency {
+			t.Errorf("result[%d] HasLatency = true, want false", i)
+		}
 	}
 }

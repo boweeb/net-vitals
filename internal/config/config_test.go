@@ -215,9 +215,60 @@ zones:
 	}
 }
 
+func TestLoadMissingInterval(t *testing.T) {
+	t.Setenv(EnvBindAddr, "")
+	t.Setenv(EnvPort, "")
+
+	body := `
+gateway: 10.0.0.1
+zones:
+  remote:
+    - 1.1.1.1
+`
+	path := writeTempConfig(t, body)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for missing interval")
+	}
+}
+
+func TestLoadMalformedYAML(t *testing.T) {
+	t.Setenv(EnvBindAddr, "")
+	t.Setenv(EnvPort, "")
+
+	body := "interval: [\n"
+	path := writeTempConfig(t, body)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for malformed yaml")
+	}
+}
+
+func TestLoadValidationError(t *testing.T) {
+	t.Setenv(EnvBindAddr, "")
+	t.Setenv(EnvPort, "")
+
+	body := `
+interval: 5s
+gateway: 10.0.0.1
+zones:
+  remote:
+    - dns.example
+`
+	path := writeTempConfig(t, body)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected validation error for non-IP remote target")
+	}
+}
+
 func TestLoadMissingFile(t *testing.T) {
 	if _, err := Load(filepath.Join(t.TempDir(), "does-not-exist.yaml")); err == nil {
 		t.Fatal("expected error for missing file")
+	}
+}
+
+func TestValidateNil(t *testing.T) {
+	var cfg *Config
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error for nil config")
 	}
 }
 
