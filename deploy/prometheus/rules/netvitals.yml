@@ -1,19 +1,33 @@
-# NetVitals Prometheus recording rules (Day 0 scaffolding).
+# NetVitals Prometheus recording rules (Day 7).
 #
-# These rules support the long-term retention story from docs/TDD.md. Real
-# expressions are placeholders until the exporter publishes its metrics.
+# These rules support the long-term retention story from docs/TDD.md §5.2 and
+# back the trend panels on the Grafana dashboard at
+# deploy/grafana/provisioning/dashboards/netvitals-overview.json. They
+# pre-aggregate the live metrics emitted by internal/metrics/collector.go so
+# multi-day / yearly views render without rescanning every 30s sample.
+#
+# Absence semantics:
+#   - netvitals_composite_latency_seconds is omitted by the exporter when no
+#     remote target replied in a cycle (see internal/probe/snapshot.go), so
+#     avg_over_time on it returns no sample for fully-broken windows. That is
+#     intentional: dashboards must not fabricate a zero for the missing case.
+#   - netvitals_status_code is emitted on every successful scrape, so its
+#     availability rule below has no missing-sample case during normal
+#     operation; absent windows fall through to the Prometheus `up` series.
 
 groups:
   - name: netvitals.recording
     interval: 1m
     rules:
-      # 1-hour rolling average latency for the remote composite metric.
-      # TODO(post-day-1): replace with the real netvitals_* expression once
-      # the exporter publishes metrics.
+      # 1-hour rolling mean of the remote composite latency. Mirrors the
+      # trimmed-or-plain mean produced per cycle by computeComposite in
+      # internal/probe/snapshot.go.
       - record: netvitals:latency:1h_avg
         expr: avg_over_time(netvitals_composite_latency_seconds[1h])
 
-      # Daily availability ratio derived from the status code.
-      # ONLINE (0) is treated as available; everything else is unavailable.
+      # Daily availability ratio: fraction of the last 1d during which the
+      # truth-table reported ONLINE (status code 0). DEGRADED, LOCAL DOWN,
+      # and INTERNET OUTAGE all count as unavailable, matching docs/TDD.md
+      # §7 — ONLINE is the only fully healthy state.
       - record: netvitals:availability:1d_ratio
-        expr: avg_over_time((netvitals_status_code == bool 0)[1d:])
+        expr: avg_over_time((netvitals_status_code == bool 0)[1d:1m])

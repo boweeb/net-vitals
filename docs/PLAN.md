@@ -469,3 +469,51 @@ come only from the deferred list in Section 8 of [TDD.md](./TDD.md):
 
 - Alertmanager integration
 - a web UI for config and live reload behavior
+
+## Day 7 TDD-Complete Closeout
+
+Day 7 finalized the visualization assets and recording rules and closed out the
+implementation effort against [TDD.md](./TDD.md). The remaining log captures
+the review so later phases do not have to re-derive what is intentional.
+
+### TDD requirement coverage
+
+| TDD reference | Status | Implementation |
+| :------------ | :----- | :------------- |
+| §2.1 Internal ticker, dual-zone probing, IP-only targets, 5 s context | Met | [`internal/probe`](../internal/probe) |
+| §2.2 `netvitals_latency_seconds` / `netvitals_packet_loss_ratio` / `netvitals_composite_latency_seconds` / `netvitals_status_code` | Met | [`internal/metrics/collector.go`](../internal/metrics/collector.go) |
+| §4 Env-driven bind + YAML config (`interval`, zones, `outlier_rejection`) | Met | [`internal/config`](../internal/config), [`configs/config.example.yaml`](../configs/config.example.yaml) |
+| §5.1 Push-button host install + compose viz stack | Met | [`Taskfile.yml`](../Taskfile.yml), [`deploy/systemd`](../deploy/systemd), [`docker-compose.yml`](../docker-compose.yml) |
+| §5.2 Recording rules `netvitals:latency:1h_avg`, `netvitals:availability:1d_ratio` | Met | [`deploy/prometheus/rules/netvitals.yml`](../deploy/prometheus/rules/netvitals.yml) |
+| §6 Collector reads most-recent cycle; thread-safe cache; `setcap` + `CapabilityBoundingSet` | Met | [`internal/probe`](../internal/probe), [`internal/metrics/collector.go`](../internal/metrics/collector.go), [`deploy/systemd/netvitals.service`](../deploy/systemd/netvitals.service) |
+| §7 Truth table including 0.250 s degraded threshold | Met | [`internal/status/status.go`](../internal/status/status.go) |
+
+### Intentional deviations / additions beyond TDD
+
+These are the small shape decisions made during implementation that go beyond
+the strict text of [TDD.md](./TDD.md). They are recorded here so the deferred
+work in Section 8 can be planned against the real surface.
+
+- Explicit `gateway` field in config rather than inferring local status from
+  `zones.local[0]`. Gateway reachability feeds the truth table; other
+  `zones.local` targets stay diagnostic. See
+  [Cross-Cutting Decisions To Lock In](#cross-cutting-decisions-to-lock-in).
+- `/healthz` and `/readyz` endpoints alongside `/metrics`. They do not replace
+  the status metric and exist for systemd / load-balancer style probes.
+- "No synthetic zero" semantics. `netvitals_latency_seconds` and
+  `netvitals_composite_latency_seconds` are absent rather than `0` when no
+  packets succeeded; dashboards and recording rules cooperate with this via
+  `spanNulls: false`, `noValue` strings, and `avg_over_time` (which simply
+  skips absent points).
+- Standard-library structured logging (`log/slog`) instead of an opinionated
+  logging library.
+
+### Things deliberately left for later phases
+
+These remain out of scope and should only be revisited when explicitly
+requested:
+
+- Alertmanager integration (TDD §8).
+- Web UI for live config reload (TDD §8).
+- DNS-resolved targets, multi-arch / packaged release artifacts, IPv6 probing,
+  and observability beyond `/metrics` + `/readyz` + `slog`.

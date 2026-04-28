@@ -87,9 +87,10 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		sendTimes[seq] = sentAt
 	}
 
+	sentCount := len(sendTimes)
 	rtts := make([]time.Duration, 0, BurstSize)
 	buf := make([]byte, 1500)
-	for len(rtts) < len(sendTimes) {
+	for len(rtts) < sentCount {
 		if err := ctx.Err(); err != nil {
 			break
 		}

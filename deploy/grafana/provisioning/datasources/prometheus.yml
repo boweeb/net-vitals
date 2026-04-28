@@ -1,10 +1,16 @@
-# NetVitals Grafana datasource provisioning (Day 0 scaffolding).
-# Auto-provisions a Prometheus datasource that points at the compose service.
+# NetVitals Grafana datasource provisioning (Day 7).
+#
+# Auto-provisions a Prometheus datasource pointing at the compose service.
+# The fixed `uid` lets the provisioned dashboard reference this datasource
+# without a per-install lookup; do not change it without bumping the
+# corresponding "datasource" reference in
+# deploy/grafana/provisioning/dashboards/netvitals-overview.json.
 
 apiVersion: 1
 
 datasources:
   - name: Prometheus
+    uid: netvitals-prometheus
     type: prometheus
     access: proxy
     url: http://prometheus:9090

@@ -7,15 +7,289 @@
   "timezone": "browser",
   "time": { "from": "now-6h", "to": "now" },
   "refresh": "30s",
+  "editable": true,
+  "graphTooltip": 1,
   "panels": [
     {
-      "type": "text",
-      "title": "Day 0 placeholder",
       "id": 1,
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Network Status",
+      "description": "Current truth-table status from netvitals_status_code. 0=ONLINE, 1=DEGRADED, 2=LOCAL DOWN, 3=INTERNET OUTAGE (see internal/status/status.go).",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_status_code",
+          "instant": true,
+          "legendFormat": "status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "ONLINE", "color": "green", "index": 0 } } },
+            { "type": "value", "options": { "1": { "text": "DEGRADED", "color": "yellow", "index": 1 } } },
+            { "type": "value", "options": { "2": { "text": "LOCAL DOWN", "color": "red", "index": 2 } } },
+            { "type": "value", "options": { "3": { "text": "INTERNET OUTAGE", "color": "red", "index": 3 } } }
+          ],
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        }
+      },
       "options": {
-        "mode": "markdown",
-        "content": "NetVitals dashboard placeholder. Real panels for `netvitals_status_code`, `netvitals_latency_seconds`, `netvitals_packet_loss_ratio`, and `netvitals_composite_latency_seconds` land in a later phase."
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Remote Composite Latency",
+      "description": "Most recent cycle's trimmed-or-plain mean RTT across successful remote targets (netvitals_composite_latency_seconds). Absent when no remote replied this cycle.",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_composite_latency_seconds",
+          "instant": true,
+          "legendFormat": "composite"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.25 }
+            ]
+          },
+          "noValue": "no remote reachable"
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Daily Availability (ONLINE ratio)",
+      "description": "Fraction of the last 1d during which netvitals_status_code reported ONLINE (0). Backed by recording rule netvitals:availability:1d_ratio.",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals:availability:1d_ratio",
+          "instant": true,
+          "legendFormat": "1d availability"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "min": 0,
+          "max": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.99 },
+              { "color": "green", "value": 0.999 }
+            ]
+          },
+          "noValue": "no data yet"
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Per-target Latency",
+      "description": "Mean RTT of the 4-packet ICMP burst per target (netvitals_latency_seconds). Series disappear during a fully-failed burst rather than dropping to zero.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_latency_seconds",
+          "legendFormat": "{{zone}}/{{target}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        }
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Per-target Packet Loss",
+      "description": "Loss ratio (lost / 4) of the most recent burst per target (netvitals_packet_loss_ratio).",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_packet_loss_ratio",
+          "legendFormat": "{{zone}}/{{target}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        }
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Composite Latency (live + 1h avg)",
+      "description": "Live remote composite latency (netvitals_composite_latency_seconds) overlaid with the long-term smoothing rule netvitals:latency:1h_avg from deploy/prometheus/rules/netvitals.yml.",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_composite_latency_seconds",
+          "legendFormat": "live composite"
+        },
+        {
+          "refId": "B",
+          "expr": "netvitals:latency:1h_avg",
+          "legendFormat": "1h avg"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.25 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "1h avg" },
+            "properties": [
+              { "id": "custom.lineWidth", "value": 2 },
+              { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [8, 4] } }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Status Code Over Time",
+      "description": "netvitals_status_code over time. Step plot so transitions between states are unambiguous: 0=ONLINE, 1=DEGRADED, 2=LOCAL DOWN, 3=INTERNET OUTAGE.",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "netvitals-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "netvitals_status_code",
+          "legendFormat": "status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 3,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "never"
+          },
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "ONLINE", "index": 0 } } },
+            { "type": "value", "options": { "1": { "text": "DEGRADED", "index": 1 } } },
+            { "type": "value", "options": { "2": { "text": "LOCAL DOWN", "index": 2 } } },
+            { "type": "value", "options": { "3": { "text": "INTERNET OUTAGE", "index": 3 } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        }
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
       }
     }
   ]

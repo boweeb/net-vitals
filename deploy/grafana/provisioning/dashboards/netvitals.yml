@@ -1,5 +1,8 @@
-# NetVitals Grafana dashboard provisioning (Day 0 scaffolding).
+# NetVitals Grafana dashboard provisioning (Day 7).
 # Loads any *.json dashboard files from the mounted dashboards directory.
+# Operators can edit the live dashboard in the Grafana UI; changes are not
+# persisted back to disk because the provider mount is read-only in
+# docker-compose.yml.
 
 apiVersion: 1
 
