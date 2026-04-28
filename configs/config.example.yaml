@@ -1,8 +1,8 @@
 # NetVitals example configuration.
 #
-# Day 0: this file documents the intended shape. Day 1 implements parsing
-# and validation. All targets must be IP literals — DNS lookups during
-# outages are not allowed.
+# Documents the configuration shape consumed by internal/config. All
+# targets must be IP literals — DNS lookups during outages are not
+# allowed.
 
 # Probe ticker interval.
 interval: 30s

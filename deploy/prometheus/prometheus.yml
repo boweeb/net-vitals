@@ -1,4 +1,4 @@
-# NetVitals Prometheus configuration (Day 6).
+# NetVitals Prometheus configuration.
 #
 # The exporter runs natively under systemd on the host, not inside this
 # compose stack. Prometheus reaches it over the host network. The Linux
@@ -10,8 +10,8 @@
 # target below resolves the same way on every supported platform.
 #
 # If your exporter binds to a non-default port via NETVITALS_PORT, update
-# the target here to match. Long-term recording rules and alerting are
-# explicitly Day 7+ and Section 8 work (see docs/PLAN.md, docs/TDD.md).
+# the target here to match. Alerting rules are deferred backlog (see
+# docs/TDD.md Section 8).
 
 global:
   scrape_interval: 30s

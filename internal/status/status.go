@@ -1,10 +1,11 @@
 // Package status evaluates the NetVitals status truth table.
 //
-// Day 4 scope: map a probe.Snapshot into the documented status code using the
-// truth table from docs/TDD.md and the degraded-latency threshold from
-// docs/PLAN.md. Gateway reachability comes only from the explicit gateway
-// probe; additional zones.local targets remain diagnostic and do not change
-// the truth-table result. Metric emission lives in internal/metrics.
+// Maps a probe.Snapshot into the documented status code using the truth
+// table from docs/TDD.md and the degraded-latency threshold from
+// docs/PLAN.md. Gateway reachability comes only from the explicit
+// gateway probe; additional zones.local targets remain diagnostic and do
+// not change the truth-table result. Metric emission lives in
+// internal/metrics.
 package status
 
 import (

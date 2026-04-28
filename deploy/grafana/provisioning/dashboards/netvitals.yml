@@ -1,4 +1,4 @@
-# NetVitals Grafana dashboard provisioning (Day 7).
+# NetVitals Grafana dashboard provisioning.
 # Loads any *.json dashboard files from the mounted dashboards directory.
 # Operators can edit the live dashboard in the Grafana UI; changes are not
 # persisted back to disk because the provider mount is read-only in

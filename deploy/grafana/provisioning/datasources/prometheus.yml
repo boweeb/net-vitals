@@ -1,4 +1,4 @@
-# NetVitals Grafana datasource provisioning (Day 7).
+# NetVitals Grafana datasource provisioning.
 #
 # Auto-provisions a Prometheus datasource pointing at the compose service.
 # The fixed `uid` lets the provisioned dashboard reference this datasource

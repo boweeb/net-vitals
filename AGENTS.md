@@ -13,15 +13,13 @@ for the full design.
 - Target platform: bare-metal Arch Linux (x86_64), but builds anywhere Go does.
 - Runtime model: single static binary scraped by Prometheus; visualized via Grafana.
 
-## Phased Workflow
+## Implementation Plan
 
-The repository is being built in explicit phases using "Day-N" terminology to represent phases.
-(For example, "day 1", "day 2", "day 3", etc.)
-
-See [docs/PLAN.md](./docs/PLAN.md) for implementation plan.
-
-When unsure whether a change belongs in the current phase, prefer doing less
-and leave a TODO marker that names the future phase.
+The MVP build-out followed an explicit phased plan in
+[docs/PLAN.md](./docs/PLAN.md), which still serves as the historical record
+and the deferred-work backlog. Source files no longer reference the build
+phases; new work should describe behavior directly rather than attaching
+itself to a phase label.
 
 ## Layout
 

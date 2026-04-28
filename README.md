@@ -104,8 +104,10 @@ Prometheus listens on `:9090`, Grafana on `:3000`. The compose file maps
 scrape the host-resident exporter at `host.docker.internal:9876` on Linux,
 macOS, and Windows. Update the target if you change `NETVITALS_PORT`.
 
-Long-term recording rules and Grafana dashboards are intentionally minimal
-in this phase; Day 7 finalizes both on top of the stable metric schema.
+Long-term recording rules live in
+[deploy/prometheus/rules/](./deploy/prometheus/rules/) and the starter
+Grafana dashboard is provisioned from
+[deploy/grafana/provisioning/dashboards/](./deploy/grafana/provisioning/dashboards/).
 
 ## Layout
 

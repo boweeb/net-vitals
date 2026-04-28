@@ -1,15 +1,16 @@
 // Package metrics implements the prometheus.Collector for NetVitals.
 //
-// Day 4 scope: build a Collector that, on each scrape, reads the most recent
-// complete cycle snapshot from a probe.Engine-shaped source and emits the
-// metrics documented in docs/TDD.md:
+// On each scrape the Collector reads the most recent complete cycle
+// snapshot from a probe.Engine-shaped source and emits the metrics
+// documented in docs/TDD.md:
 //
 //   - netvitals_latency_seconds{zone,target}     (gauge)
 //   - netvitals_packet_loss_ratio{zone,target}   (gauge)
 //   - netvitals_composite_latency_seconds        (gauge)
 //   - netvitals_status_code                      (gauge)
 //
-// HTTP serving and process wiring are deferred to Day 5 (see docs/PLAN.md).
+// HTTP serving and process wiring live in internal/server and
+// cmd/netvitals.
 package metrics
 
 import (
@@ -77,8 +78,8 @@ func (c *Collector) Describe(ch chan<- *prometheus.Desc) {
 
 // Collect emits one sample per metric for the latest complete snapshot.
 // Before the first cycle finishes the collector emits nothing; readiness
-// is reported separately via /readyz in Day 5 rather than as a synthetic
-// status code here.
+// is reported separately via /readyz rather than as a synthetic status
+// code here.
 func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	snap := c.src.Snapshot()
 	if snap == nil {

@@ -1,10 +1,9 @@
 // Command netvitals is the NetVitals exporter entrypoint.
 //
-// Day 5 scope: load and validate configuration, build the probe engine,
-// register the Prometheus collector against an exporter-owned registry,
-// serve /metrics, /healthz, and /readyz over HTTP, and shut everything
-// down cleanly on SIGINT or SIGTERM. Packaging (systemd unit, setcap)
-// stays deferred to Day 6 (see docs/PLAN.md).
+// Loads and validates configuration, builds the probe engine, registers
+// the Prometheus collector against an exporter-owned registry, serves
+// /metrics, /healthz, and /readyz over HTTP, and shuts everything down
+// cleanly on SIGINT or SIGTERM.
 package main
 
 import (

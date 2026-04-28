@@ -1,8 +1,7 @@
 // Package config holds NetVitals configuration types, loading, and validation.
 //
-// Day 1: defines the Config schema, loads YAML from disk, applies environment
-// overrides for the HTTP bind, and validates inputs at the boundary. Probe
-// behavior, metrics, and the HTTP server itself are deferred to later phases.
+// Defines the Config schema, loads YAML from disk, applies environment
+// overrides for the HTTP bind, and validates inputs at the boundary.
 package config
 
 import (
@@ -16,8 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Environment variables that override the HTTP bind. Day 1 only loads them;
-// the server itself is wired up in a later phase.
+// Environment variables that override the HTTP bind.
 const (
 	EnvBindAddr = "NETVITALS_BIND_ADDR"
 	EnvPort     = "NETVITALS_PORT"
@@ -120,10 +118,10 @@ func applyBindEnv(cfg *Config) error {
 	return nil
 }
 
-// Validate enforces the Day 1 invariants: positive interval, IP-literal
+// Validate enforces the boundary invariants: positive interval, IP-literal
 // gateway, and IP-literal remote targets. Local targets are likewise required
-// to be IP literals when present; an empty local list is allowed for Day 1
-// because the explicit gateway is the only mandatory local probe.
+// to be IP literals when present; an empty local list is allowed because the
+// explicit gateway is the only mandatory local probe.
 func (c *Config) Validate() error {
 	if c == nil {
 		return errors.New("config: nil")

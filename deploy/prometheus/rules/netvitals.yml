@@ -1,4 +1,4 @@
-# NetVitals Prometheus recording rules (Day 7).
+# NetVitals Prometheus recording rules.
 #
 # These rules support the long-term retention story from docs/TDD.md §5.2 and
 # back the trend panels on the Grafana dashboard at

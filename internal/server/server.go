@@ -1,10 +1,10 @@
 // Package server provides the NetVitals HTTP surface.
 //
-// Day 5 scope: build a small http.Handler exposing /metrics (via promhttp
-// against an exporter-owned registry), /healthz (liveness), and /readyz
-// (true once the probe engine has published its first complete cycle).
-// Process lifecycle, signal handling, and graceful shutdown live in
-// cmd/netvitals (see docs/PLAN.md).
+// Builds a small http.Handler exposing /metrics (via promhttp against an
+// exporter-owned registry), /healthz (liveness), and /readyz (true once
+// the probe engine has published its first complete cycle). Process
+// lifecycle, signal handling, and graceful shutdown live in
+// cmd/netvitals.
 package server
 
 import (

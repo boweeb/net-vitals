@@ -1,10 +1,11 @@
-# NetVitals systemd unit (Day 6).
+# NetVitals systemd unit.
 #
-# Day 6 scope: a real host install path. The exporter binary is expected at
-# /usr/local/bin/netvitals with cap_net_raw+ep applied via `setcap`, the YAML
-# config at /etc/netvitals/config.yaml, and the optional environment file at
-# /etc/netvitals/netvitals.env. The Taskfile `install` target writes the same
-# paths; capability expectations stay aligned between the two.
+# Host install layout: the exporter binary is expected at
+# /usr/local/bin/netvitals with cap_net_raw+ep applied via `setcap`, the
+# YAML config at /etc/netvitals/config.yaml, and the optional environment
+# file at /etc/netvitals/netvitals.env. The Taskfile `install` target
+# writes the same paths; capability expectations stay aligned between the
+# two.
 #
 # Capability model: file capabilities on the binary grant CAP_NET_RAW for
 # ICMP raw sockets. CapabilityBoundingSet pins the maximum capability set
@@ -16,8 +17,7 @@
 #
 # Hardening directives are tuned for an exporter that does ICMP probing and
 # nothing else: no filesystem writes, no module loading, no namespace setup.
-# Out-of-scope work that does NOT belong here lives in docs/PLAN.md Day 7
-# and TDD.md Section 8.
+# Deferred backlog items (alerting, web UI) live in docs/TDD.md Section 8.
 
 [Unit]
 Description=NetVitals Prometheus Exporter

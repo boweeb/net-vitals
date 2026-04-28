@@ -1,8 +1,8 @@
 version: "3"
 
 # NetVitals task runner.
-# Day 6: install / uninstall targets that match the systemd unit's expected
-# paths (see deploy/systemd/netvitals.service). Capability handling stays
+# Install / uninstall targets match the systemd unit's expected paths
+# (see deploy/systemd/netvitals.service). Capability handling stays
 # aligned: `setcap cap_net_raw+ep` here matches CapabilityBoundingSet=
 # CAP_NET_RAW + AmbientCapabilities=CAP_NET_RAW in the unit. The install
 # targets shell out to `sudo`; run them on the host where systemd runs.

@@ -1,6 +1,6 @@
 # NetVitals Grafana Dashboards
 
-Day 7 closeout. This directory is mounted into the Grafana container by
+This directory is mounted into the Grafana container by
 [docker-compose.yml](../../../../docker-compose.yml) and provisioned via
 [netvitals.yml](./netvitals.yml). Grafana JSON does not support comments,
 so dashboard intent is captured here.

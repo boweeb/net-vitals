@@ -1,10 +1,10 @@
 // Package probe implements per-target ICMP burst probing for NetVitals.
 //
-// Day 2 scope: send a fixed-size ICMP echo burst to a single IP-literal
-// target inside a strict context deadline, then aggregate the burst into a
-// Result describing loss and mean latency for the current cycle. Multi-target
-// orchestration, ticker loops, and result caching are deferred to later
-// phases (see docs/PLAN.md).
+// Sends a fixed-size ICMP echo burst to a single IP-literal target inside
+// a strict context deadline, then aggregates the burst into a Result
+// describing loss and mean latency for the current cycle. Multi-target
+// orchestration, the ticker loop, and result caching live alongside in
+// the same package (see engine.go and snapshot.go).
 package probe
 
 import (
