@@ -71,6 +71,8 @@ tasks:
     desc: Remove build artifacts.
     cmds:
       - rm -f {{.BINARY}}
+      - rm -rf pkg/arch/src pkg/arch/pkg pkg/arch/netvitals
+      - rm -f pkg/arch/*.pkg.tar.zst
 
   setcap:
     desc: Apply cap_net_raw+ep to the local binary so it can open ICMP raw sockets without root.
@@ -108,3 +110,9 @@ tasks:
       - sudo systemctl daemon-reload
       - sudo rm -f {{.INSTALL_BIN}}
       - 'echo "netvitals uninstalled. Config preserved at {{.INSTALL_ETC}}"'
+
+  package:
+    desc: Build an Arch Linux package (.pkg.tar.zst) installable with pacman -U.
+    dir: pkg/arch
+    cmds:
+      - makepkg -sf --noconfirm

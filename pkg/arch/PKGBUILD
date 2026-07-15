@@ -1,6 +1,6 @@
 # Maintainer: Jesse Butcher <boweeb@gmail.com>
 pkgname=netvitals
-pkgver=r15.d7dc497
+pkgver=r17.42f5b99
 pkgrel=1
 pkgdesc="Prometheus exporter for dual-zone ICMP probing (LAN gateway + WAN endpoints)"
 arch=('x86_64')

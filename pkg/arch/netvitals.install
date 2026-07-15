@@ -1,6 +1,5 @@
 post_install() {
     # Apply file capability so the binary can open ICMP raw sockets without root.
-    # (systemd-sysusers runs automatically via pacman hook for /usr/lib/sysusers.d/)
     # Must run after the binary is on disk.
     setcap cap_net_raw+ep /usr/bin/netvitals
 
