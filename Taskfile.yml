@@ -27,6 +27,13 @@ tasks:
     cmds:
       - task --list
 
+  update:
+    aliases:
+      - upgrade
+    desc: Refresh/update dependencies
+    cmds:
+      - go get -t -u ./...
+
   build:
     desc: Compile the netvitals binary.
     cmds:
