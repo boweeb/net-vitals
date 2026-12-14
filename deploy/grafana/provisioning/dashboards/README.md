@@ -12,6 +12,12 @@ schema. Datasource is referenced by the fixed UID `netvitals-prometheus`
 from [datasources/prometheus.yml](../datasources/prometheus.yml); changing
 that UID requires a matching update in the dashboard JSON.
 
+Written in the v2 dashboard schema (`dashboard.grafana.app/v2`), which
+requires a Grafana release that serves v2 dashboards natively (verified on
+13.0.1). `metadata.name` is the dashboard UID. Viz `version` is left empty
+so Grafana applies panel-plugin defaults and migrations on load, as the v1
+file did without a `pluginVersion`.
+
 Panels:
 
 | Panel | Source | Notes |
