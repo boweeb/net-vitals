@@ -31,7 +31,7 @@
             { "type": "value", "options": { "0": { "text": "ONLINE", "color": "green", "index": 0 } } },
             { "type": "value", "options": { "1": { "text": "DEGRADED", "color": "yellow", "index": 1 } } },
             { "type": "value", "options": { "2": { "text": "LOCAL DOWN", "color": "red", "index": 2 } } },
-            { "type": "value", "options": { "3": { "text": "INTERNET OUTAGE", "color": "red", "index": 3 } } }
+            { "type": "value", "options": { "3": { "text": "INTERNET OUTAGE", "color": "dark-red", "index": 3 } } }
           ],
           "color": { "mode": "thresholds" },
           "thresholds": {
@@ -150,7 +150,17 @@
             "drawStyle": "line",
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never"
+            "showPoints": "auto",
+            "thresholdsStyle": { "mode": "area" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.15 },
+              { "color": "red", "value": 0.25 },
+              { "color": "dark-red", "value": 0.5 }
+            ]
           }
         }
       },
