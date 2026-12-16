@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  # No branch filter: in a stack, only the bottom PR targets main.
+  pull_request:
+  # The release task checks CI status on the tip of main.
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Live probe test in a network namespace
+        run: |
+          # Ubuntu runners restrict unprivileged user namespaces through AppArmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          out="$(NETVITALS_NETNS_TEST=1 go test -count=1 -run '^TestBurstCrosstalk$' -v ./internal/probe 2>&1)" || {
+            printf '%s\n' "${out}"
+            exit 1
+          }
+          printf '%s\n' "${out}"
+          # A skipped, renamed, or moved test also exits 0, so require the pass line.
+          if grep -q -- '--- SKIP' <<<"${out}" || ! grep -q -- '^--- PASS: TestBurstCrosstalk ' <<<"${out}"; then
+            echo '::error::netns test did not run and pass'
+            exit 1
+          fi
+
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux, darwin]
+        goarch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go build ./...
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+
+  goreleaser-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: check
+
+  promtool:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check config and rules with the Prometheus version that compose runs
+        env:
+          GRAFANA_ADMIN_PASSWORD: unused
+        run: |
+          image="$(docker compose config --format json | jq -er '.services.prometheus.image')"
+          promtool() {
+            docker run --rm --network none --entrypoint promtool \
+              -v "${PWD}/deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+              -v "${PWD}/deploy/prometheus/rules:/etc/prometheus/rules:ro" \
+              "${image}" "$@"
+          }
+          promtool check config /etc/prometheus/prometheus.yml
+          for f in deploy/prometheus/rules/*.yml; do
+            promtool check rules "/etc/prometheus/rules/${f##*/}"
+          done
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
