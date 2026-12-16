@@ -18,12 +18,14 @@ task test
 # Format Go sources (alias: task fmt).
 task format
 
-# Lint with gofmt + go vet.
+# Lint with golangci-lint v2 (includes gofmt and go vet checks).
 task lint
 
 # Run against the example config.
 task run
 ```
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how changes are landed and released, and [SECURITY.md](./SECURITY.md) for reporting vulnerabilities.
 
 ## Configuration
 
@@ -64,13 +66,24 @@ Follow the [migration steps](./docs/plan-3-container-packaging.md#migration-on-e
 # Edit the gateway and targets. The file must be readable by UID 65532.
 cp configs/config.example.yaml configs/config.yaml
 
+# Set GRAFANA_ADMIN_PASSWORD. Compose refuses to start while it is empty.
+cp .env.example .env
+$EDITOR .env
+
 docker compose up -d
 
 # Confirm the exporter is probing.
 curl -s http://localhost:9876/readyz
 ```
 
+Until the first stable release is published, the default image does not exist: use a [local build](#images-and-releases).
+
 Prometheus listens on `:9090`, Grafana on `:3000`.
+Log in to Grafana as `admin` with the password from `.env`.
+Grafana applies that password only when it initializes its data volume; on an existing install, change the password in Grafana.
+
+Prometheus and `/metrics` are unauthenticated, and `/metrics` carries LAN target IPs as labels.
+The stack assumes a trusted LAN and is not meant to face the internet.
 
 The exporter uses host networking, so `/metrics` is exposed on every host interface by default.
 Set `NETVITALS_BIND_ADDR` to narrow that; the address must remain reachable from the Prometheus container, which scrapes `host.docker.internal:9876`, so `127.0.0.1` will not work.
@@ -79,7 +92,8 @@ Long-term recording rules live in [deploy/prometheus/rules/](./deploy/prometheus
 
 ### Images and releases
 
-Pushing a `v*` tag runs the [release workflow](./.github/workflows/release.yml), which publishes `ghcr.io/boweeb/net-vitals` with the version and `latest` tags (prereleases get only the version tag).
+Releases are cut with `task release -- vX.Y.Z` (see [CONTRIBUTING.md](./CONTRIBUTING.md#release)).
+The `v*` tag it creates runs the [release workflow](./.github/workflows/release.yml), which publishes `ghcr.io/boweeb/net-vitals` with the version and `latest` tags (prereleases get only the version tag).
 GHCR may create the package as private; after the first release, make it public in the package settings or `docker login ghcr.io` before pulling.
 
 To run a local build instead of a published image (needs goreleaser, syft, and Docker):

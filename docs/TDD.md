@@ -82,6 +82,7 @@ If the range excludes the process, the exporter keeps running but cannot send pr
 NetVitals is not intended for wide distribution.
 The supported target is a container image deployed across the author's personal machines, which are amd64 Arch Linux.
 No effort goes into supporting special environments beyond that.
+Release builds also cover `arm64` and `darwin`; see [plan 4](./plan-4-repo-configuration.md#d8-build-targets-accepted).
 
 
 ### 5.2 Long-term Retention (Recording Rules)
