@@ -1,5 +1,8 @@
 # NetVitals Day 2+ Plan
 
+> [!NOTE]
+> This is the historical record of the MVP build-out. Its native systemd deployment and `CAP_NET_RAW` privilege model are superseded by the container-first decision; see [plan 2](./plan-2-container-first-docs.md) and [TDD.md](./TDD.md) §5.1.
+
 This plan continues from the completed scaffolding and configuration work in
 [day-0.md](./.arx/day-0.md) and [day-1.md](./.arx/day-1.md). From this point onward,
 [TDD.md](./TDD.md) is the source of truth for exporter behavior. The goal is a
@@ -49,7 +52,7 @@ implicit.
 | Topic | Planned Decision |
 | :---- | :--------------- |
 | ICMP implementation | Use `golang.org/x/net/icmp` as the primary implementation path, matching [TDD.md](./TDD.md). Do not shell out to `ping`, and do not introduce a custom raw-socket implementation unless `x/net/icmp` proves blocked on the target platform. |
-| Privilege model | Assume Linux capability-based operation: the binary gets `cap_net_raw` via `setcap`, and systemd keeps `CapabilityBoundingSet=CAP_NET_RAW`. If an unprivileged datagram path works cleanly behind the same code path, treat it as an implementation detail, not a second deployment contract. |
+| Privilege model | **Superseded** by [plan 2](./plan-2-container-first-docs.md). Originally: Assume Linux capability-based operation: the binary gets `cap_net_raw` via `setcap`, and systemd keeps `CapabilityBoundingSet=CAP_NET_RAW`. If an unprivileged datagram path works cleanly behind the same code path, treat it as an implementation detail, not a second deployment contract. |
 | Probe burst model | Each target is probed with a 4-packet ICMP burst per cycle. The full burst must finish within a strict 5-second context deadline so cycles do not pile up. |
 | Per-target latency | `netvitals_latency_seconds` represents the mean RTT of successful replies for that target within the current cycle. If all four packets fail, latency is absent for that cycle rather than forced to `0`. |
 | Packet loss metric | `netvitals_packet_loss_ratio` uses `lost / 4` and is emitted per target with the same `zone` and `target` labels as the latency metric. |

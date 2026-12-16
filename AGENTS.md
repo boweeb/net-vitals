@@ -9,8 +9,11 @@ probing (Local LAN gateway + Remote Anycast endpoints) and exposes metrics
 plus a status code derived from a documented truth table. See [docs/TDD.md](./docs/TDD.md)
 for the full design.
 
-- Target platform: bare-metal Arch Linux (x86_64), but builds anywhere Go does.
-- Runtime model: single static binary scraped by Prometheus; visualized via Grafana.
+- Target platform: a container image on the author's personal machines (amd64
+  Arch Linux). Not intended for wide distribution; no effort goes into other
+  environments. Still builds anywhere Go does.
+- Runtime model: single static binary shipped as a distroless container image,
+  scraped by Prometheus; visualized via Grafana.
 
 ## Implementation Plan
 
@@ -37,3 +40,10 @@ itself to a phase label.
 - Future degraded latency threshold: `0.250` seconds.
 - Future packet-loss model: 4-packet burst per ticker cycle.
 - Grafana is scaffolded for automatic provisioning.
+- Deployment is container-first, with a single deployment contract: the exporter
+  runs in the compose stack. No parallel native (systemd) path. Native
+  packaging remains until [plan 3](./docs/plan-3-container-packaging.md) lands.
+- The exporter container uses host networking, for measurement fidelity.
+- Probing uses unprivileged ICMP datagram sockets and needs no capabilities.
+  The host's `net.ipv4.ping_group_range` must include the process GID.
+- Rationale for the deployment decisions above: [docs/TDD.md](./docs/TDD.md) §5.1.

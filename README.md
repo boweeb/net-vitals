@@ -41,6 +41,12 @@ The exporter exposes three HTTP endpoints:
 
 ## Deployment
 
+> [!NOTE]
+> Deployment is moving to a container image in the compose stack; see
+> [plan 2](./docs/plan-2-container-first-docs.md) and
+> [plan 3](./docs/plan-3-container-packaging.md). The native instructions below
+> apply until plan 3 lands.
+
 NetVitals runs natively under systemd on the target host. The visualization
 stack (Prometheus + Grafana) runs from `docker-compose.yml` and reaches the
 exporter over the host network.

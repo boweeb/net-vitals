@@ -3,7 +3,7 @@
 
 ## 1. Executive Summary
 
-**NetVitals** is a specialized Prometheus Exporter written in Go, optimized for bare-metal **Arch Linux (x86_64)**. It performs high-reliability, dual-zone ICMP probing (Local LAN and Remote WAN) and exposes these metrics for scraping. The project provides a complete environment including a native systemd service for the exporter and a Docker-based Prometheus/Grafana stack for "push-button" visualization.
+**NetVitals** is a specialized Prometheus Exporter written in Go, deployed as a container image on **Arch Linux (x86_64)** hosts. It performs high-reliability, dual-zone ICMP probing (Local LAN and Remote WAN) and exposes these metrics for scraping. The project provides a complete environment as a Docker Compose stack: the exporter alongside Prometheus and Grafana for "push-button" visualization.
 
 
 ## 2. Core Requirements
@@ -35,10 +35,11 @@
 | :----------------- | :--------------------- | :----------------------------------------------------------------- |
 | **Logic/Prober**   | Go (Golang)            | Native performance on Arch; single static binary.                  |
 | **Task Runner**    | **Taskfile (go-task)** | Modern YAML-based build tool; replaces Makefile.                   |
-| **Service Mgr**    | **systemd**            | Native Arch service management; handles `User` logic.              |
+| **Runtime**        | **Docker Compose**     | Distroless container, in the same stack as Prometheus and Grafana. |
+| **Release**        | goreleaser + ko        | Static binary and distroless image, with no Dockerfile.            |
 | **TSDB**           | Prometheus             | Docker-based; handles all time-series logic.                       |
 | **Frontend**       | Grafana                | Docker-based; robust visualization.                                |
-| **Privilege Mgmt** | None required          | Unprivileged ICMP datagram sockets, gated by `ping_group_range`.   |
+| **Privilege Mgmt** | None required          | Unprivileged ICMP datagram sockets; host `ping_group_range` must include the process GID. |
 
 
 ## 4. Configuration Strategy
@@ -54,8 +55,36 @@
 
 ### 5.1 Push-Button Deployment
 
-- **Exporter:** Built and installed via `task`. A systemd unit is generated to run the binary as a dedicated `netvitals` user.
-- **Stack:** `docker-compose.yml` orchestrates Prometheus/Grafana.
+- **Exporter:** Built as a distroless (`static:nonroot`) container image and run with host networking.
+- **Stack:** `docker-compose.yml` orchestrates the exporter, Prometheus, and Grafana.
+
+> [!NOTE]
+> This is the decided target. Until [plan 3](./plan-3-container-packaging.md) is implemented, the repository still installs the exporter natively and the compose file runs only Prometheus and Grafana.
+
+#### Why container-first
+
+The original bare-metal directive was a simplification, and the native service existed mostly to contain the privilege that raw ICMP sockets required.
+The prober now uses unprivileged ICMP datagram sockets, so the container can run fully locked down (see §6), and the hardening of a native service unit would mostly duplicate what the container runtime provides.
+Prometheus and Grafana already run under Compose, so the exporter joins them.
+Native packaging is retired rather than maintained as a second deployment contract.
+
+#### Why host networking
+
+- The exporter should measure the host's real network path. Bridge mode adds a veth hop and NAT/conntrack translation to every probe; the overhead is small, but a measurement tool should not sit behind translation it does not need. Bridge mode is rejected for fidelity, not feasibility.
+- Prometheus scrapes the exporter at `host.docker.internal:<port>`.
+- Port mappings do not apply, so `NETVITALS_BIND_ADDR` alone decides where `/metrics` is exposed. The default `0.0.0.0` exposes it on every host interface. A narrower address must still be reachable from the Prometheus container: `host.docker.internal` resolves to a host gateway address, so binding only to `127.0.0.1` would break the scrape.
+
+#### Host requirement: `ping_group_range`
+
+Datagram ICMP sockets require the process's GID to fall within the `net.ipv4.ping_group_range` sysctl, which under host networking is read from the host's network namespace.
+Arch's systemd defaults it to `0 2147483647`, which covers distroless nonroot (GID 65532).
+If the range excludes the process, the exporter keeps running but cannot send probes: every target reports full loss (so the status reads LOCAL DOWN), and each cycle logs an error naming the sysctl and the GID.
+
+#### Distribution scope
+
+NetVitals is not intended for wide distribution.
+The supported target is a container image deployed across the author's personal machines, which are amd64 Arch Linux.
+No effort goes into supporting special environments beyond that.
 
 
 ### 5.2 Long-term Retention (Recording Rules)
@@ -70,7 +99,7 @@ To support the "1 Year" view without lagging the UI, the Prometheus deployment w
 
 1. **The Collector:** Implements `prometheus.Collector`. It serves the results of the _most recent_ internal ticker cycle upon scrape.
 2. **The Prober:** Uses `sync.WaitGroup` to fire all pings in parallel. Results are cached in a thread-safe `atomic.Value` or Mutex-protected struct.
-3. **Security:** The prober uses unprivileged ICMP datagram sockets and needs no capabilities; the host's `net.ipv4.ping_group_range` must include the process GID. The Taskfile and systemd unit still grant `CAP_NET_RAW`, which is unused.
+3. **Security:** The exporter needs no privileges beyond a host `net.ipv4.ping_group_range` that includes its GID (see §5.1). The container runs as a non-root user, with all capabilities dropped, a read-only root filesystem, and `no-new-privileges`.
 
 
 ## 7. Diagnostic Logic (The "Truth Table")
