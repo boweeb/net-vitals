@@ -32,12 +32,20 @@ import (
 // block process exit indefinitely.
 const shutdownTimeout = 5 * time.Second
 
+// Set at link time by goreleaser.
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
+
 func main() {
 	configPath := flag.String("config", "configs/config.example.yaml", "path to config.yaml")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	slog.SetDefault(logger)
+	logger.Info("netvitals starting", "version", version, "commit", commit, "date", date)
 
 	if err := run(*configPath, logger); err != nil {
 		logger.Error("netvitals exited with error", "err", err)
