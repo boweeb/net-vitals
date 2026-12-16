@@ -62,6 +62,8 @@ If the range excludes it, every target reports full loss and the exporter logs a
 If this host still runs the old native systemd service, it holds the exporter's port.
 Follow the [migration steps](./docs/plan-3-container-packaging.md#migration-on-existing-hosts) instead, which stop it before starting the container.
 
+Until the first stable release is published, the default image does not exist: use a [local build](#images-and-releases).
+
 ```sh
 # Edit the gateway and targets. The file must be readable by UID 65532.
 cp configs/config.example.yaml configs/config.yaml
@@ -75,8 +77,6 @@ docker compose up -d
 # Confirm the exporter is probing.
 curl -s http://localhost:9876/readyz
 ```
-
-Until the first stable release is published, the default image does not exist: use a [local build](#images-and-releases).
 
 Prometheus listens on `:9090`, Grafana on `:3000`.
 Log in to Grafana as `admin` with the password from `.env`.

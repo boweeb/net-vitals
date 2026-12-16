@@ -67,7 +67,7 @@ There is no bottom-up loop, and no waiting for GitHub to retarget the next PR to
 1. Confirm `main` is what should ship.
 2. `task release -- vX.Y.Z`. Use `vX.Y.Z-rc.N` for a trial run; prereleases do not move `latest`. The task refuses unless the tag is new and CI is green on the tip of `main`, and also when it cannot tell.
 3. CI verifies the tag is on `main`, tests, and runs goreleaser.
-4. Bump the deployment: `docker compose pull && docker compose up -d`.
+4. Bump the deployment: `docker compose pull && docker compose up -d`. A prerelease does not move `latest`, so to deploy one, set `NETVITALS_IMAGE` to its version tag for both commands.
 
 Versioning is semver, starting at `v0.1.0`.
 While on `0.x`, a breaking change to metric names, labels, config keys, or environment variables bumps the minor version.
