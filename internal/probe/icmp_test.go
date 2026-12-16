@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -72,6 +73,10 @@ func TestOpenError(t *testing.T) {
 			}
 			if got := strings.Contains(err.Error(), "ping_group_range"); got != tt.wantHint {
 				t.Errorf("hint present = %v, want %v: %v", got, tt.wantHint, err)
+			}
+			hint := "ping_group_range includes gid " + strconv.Itoa(os.Getegid()) + ")"
+			if tt.wantHint && !strings.Contains(err.Error(), hint) {
+				t.Errorf("error %q does not contain %q", err, hint)
 			}
 		})
 	}
