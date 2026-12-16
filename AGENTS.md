@@ -10,10 +10,15 @@ plus a status code derived from a documented truth table. See [docs/TDD.md](./do
 for the full design.
 
 - Target platform: a container image on the author's personal machines (amd64
-  Arch Linux). Not intended for wide distribution; no effort goes into other
-  environments. Still builds anywhere Go does.
+  Arch Linux). Releases are built for `linux` and `darwin` on `amd64` and
+  `arm64`, with `darwin` for development from a macOS laptop. Not intended for
+  wide distribution; no effort goes into other environments.
 - Runtime model: single static binary shipped as a distroless container image,
   scraped by Prometheus; visualized via Grafana.
+
+## Workflow
+
+How changes are made, landed, and released: [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Implementation Plan
 

@@ -10,13 +10,16 @@ builds:
       - CGO_ENABLED=0
     goos:
       - linux
+      - darwin
     goarch:
       - amd64
+      - arm64
+    mod_timestamp: "{{.CommitTimestamp}}"
     ldflags:
       - -s -w
       - -X main.version={{.Version}}
       - -X main.commit={{.Commit}}
-      - -X main.date={{.Date}}
+      - -X main.date={{.CommitDate}}
 
 archives:
   - id: netvitals
@@ -47,11 +50,14 @@ kos:
     bare: true
     platforms:
       - linux/amd64
+      - linux/arm64
     tags:
       - "{{.Version}}"
       - "{{ if or .IsSnapshot (not .Prerelease) }}latest{{ end }}"
     creation_time: "{{.CommitTimestamp}}"
 
+# For ko images ${artifact} is already repo@sha256:..., so this signs by digest.
+# Do not append @${digest}: cosign rejects the doubled digest.
 docker_signs:
   - cmd: cosign
     artifacts: manifests
@@ -68,5 +74,6 @@ release:
     name: net-vitals
 
 changelog:
-  # No sort: goreleaser sorts alphabetically by subject; unset keeps git log order.
-  use: git
+  # Built by GitHub from merged PR titles. With no previous tag (the first
+  # release), goreleaser falls back to the raw git log, merge commits included.
+  use: github-native

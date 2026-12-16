@@ -18,6 +18,9 @@ coverage.*
 # Local config overrides
 config.yaml
 configs/config.local.yaml
+.env
+.env.*
+!.env.example
 
 # Local container/data state
 .data/

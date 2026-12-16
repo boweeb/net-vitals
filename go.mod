@@ -2,6 +2,8 @@ module github.com/boweeb/net-vitals
 
 go 1.26.2
 
+toolchain go1.26.12
+
 require (
 	github.com/prometheus/client_golang v1.23.2
 	golang.org/x/net v0.57.0

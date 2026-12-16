@@ -1,0 +1,12 @@
+version: "2"
+linters:
+  exclusions:
+    generated: disable
+formatters:
+  enable: [gofmt]
+  exclusions:
+    generated: disable
+issues:
+  uniq-by-line: false
+  max-issues-per-linter: 0
+  max-same-issues: 0

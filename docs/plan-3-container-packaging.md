@@ -77,19 +77,24 @@ Prometheus and the verification step below assume port `9876`. If the old env fi
 
 ```sh
 # 1. Get the image and config in place while the old exporter is untouched.
+[ -e .env ] || cp .env.example .env                 # then set GRAFANA_ADMIN_PASSWORD; compose refuses to start without it
 task release:snapshot                               # until a release is tagged
 export NETVITALS_IMAGE=netvitals:dev                # or put it in .env
 cp /etc/netvitals/config.yaml configs/config.yaml   # review the targets
 grep -v '^#' /etc/netvitals/netvitals.env           # carry any NETVITALS_* values into .env
 
-# 2. Cut over. To roll back: docker compose stop netvitals && sudo systemctl enable --now netvitals
-sudo systemctl disable --now netvitals
-docker compose up -d
+# 2. Cut over. Does nothing unless the compose config is valid, including .env.
+# To roll back: docker compose stop netvitals && sudo systemctl enable --now netvitals
+docker compose config -q && sudo systemctl disable --now netvitals && docker compose up -d
 
 # 3. Verify, including the netvitals target at http://localhost:9090/targets
 curl -sf http://localhost:9876/readyz
+```
 
-# 4. Only then remove the native install.
+Only once step 3 confirms the container is working, remove the native install:
+
+```sh
+# 4. This removes the way back.
 sudo rm /etc/systemd/system/netvitals.service /usr/local/bin/netvitals
 sudo systemctl daemon-reload
 id netvitals && sudo userdel netvitals

@@ -19,6 +19,7 @@ tasks:
     desc: Refresh/update dependencies
     cmds:
       - go get -t -u ./...
+      - go get toolchain@patch
 
   build:
     desc: Compile the netvitals binary.
@@ -37,10 +38,9 @@ tasks:
       - gofmt -w .
 
   lint:
-    desc: Run gofmt and go vet.
+    desc: Run golangci-lint (includes gofmt and go vet checks).
     cmds:
-      - gofmt -l .
-      - go vet {{.PKG}}
+      - golangci-lint run {{.PKG}}
 
   run:
     desc: Run the binary against the example config.
@@ -58,6 +58,11 @@ tasks:
     cmds:
       - rm -f {{.BINARY}}
       - rm -rf dist
+
+  release:
+    desc: Tag the tip of main for release, if CI is green. Usage - task release -- v0.2.0
+    cmds:
+      - ./.github/release.sh {{.CLI_ARGS}}
 
   release:snapshot:
     desc: Build the archive and image locally, unsigned. Tags the image netvitals:dev.

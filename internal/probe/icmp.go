@@ -51,7 +51,7 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 	if err != nil {
 		return nil, openError(network, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	deadline, ok := ctx.Deadline()
 	if !ok {
