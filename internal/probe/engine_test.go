@@ -369,7 +369,9 @@ func TestEngineRunPublishesUpdatedSnapshotOnTick(t *testing.T) {
 		}
 		if time.Now().After(deadline) {
 			cancel()
-			<-done
+			if err := <-done; !errors.Is(err, context.Canceled) {
+				t.Errorf("Run returned %v, want context.Canceled", err)
+			}
 			t.Fatal("initial snapshot was not published")
 		}
 		time.Sleep(time.Millisecond)
@@ -384,7 +386,9 @@ func TestEngineRunPublishesUpdatedSnapshotOnTick(t *testing.T) {
 		}
 		if time.Now().After(deadline) {
 			cancel()
-			<-done
+			if err := <-done; !errors.Is(err, context.Canceled) {
+				t.Errorf("Run returned %v, want context.Canceled", err)
+			}
 			t.Fatal("ticked snapshot was not published")
 		}
 		time.Sleep(time.Millisecond)

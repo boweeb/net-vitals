@@ -37,10 +37,9 @@ tasks:
       - gofmt -w .
 
   lint:
-    desc: Run gofmt and go vet.
+    desc: Run golangci-lint (includes gofmt and go vet checks).
     cmds:
-      - gofmt -l .
-      - go vet {{.PKG}}
+      - golangci-lint run {{.PKG}}
 
   run:
     desc: Run the binary against the example config.
