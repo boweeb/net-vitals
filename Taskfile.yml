@@ -59,6 +59,11 @@ tasks:
       - rm -f {{.BINARY}}
       - rm -rf dist
 
+  release:
+    desc: Tag the tip of main for release, if CI is green. Usage - task release -- v0.2.0
+    cmds:
+      - ./.github/release.sh {{.CLI_ARGS}}
+
   release:snapshot:
     desc: Build the archive and image locally, unsigned. Tags the image netvitals:dev.
     cmds:
