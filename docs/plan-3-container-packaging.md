@@ -73,6 +73,8 @@ Remove rather than maintain a second deployment contract (PLAN.md already warns 
 
 On a host with the old `task install` layout, from the repo root. The native install is removed last, so there is a way back until the container is confirmed working.
 
+Prometheus and the verification step below assume port `9876`. If the old env file sets a different `NETVITALS_PORT`, either leave it out of `.env` or change it in both [`prometheus.yml`](../deploy/prometheus/prometheus.yml) and the `curl`. Do not carry over a `NETVITALS_BIND_ADDR` that the Prometheus container cannot reach, such as `127.0.0.1`.
+
 ```sh
 # 1. Get the image and config in place while the old exporter is untouched.
 task release:snapshot                               # until a release is tagged

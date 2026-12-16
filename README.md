@@ -57,6 +57,9 @@ If the range excludes it, every target reports full loss and the exporter logs a
 
 ### Run the stack
 
+If this host still runs the old native systemd service, it holds the exporter's port.
+Follow the [migration steps](./docs/plan-3-container-packaging.md#migration-on-existing-hosts) instead, which stop it before starting the container.
+
 ```sh
 # Edit the gateway and targets. The file must be readable by UID 65532.
 cp configs/config.example.yaml configs/config.yaml
