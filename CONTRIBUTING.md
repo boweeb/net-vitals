@@ -77,11 +77,58 @@ Release runs are serialized, but GitHub holds only one run pending, so a further
 
 A tag run uses the workflow file from the tagged commit, so the checks in the workflow only catch accidents.
 Publishing by tag is restricted by two repository rulesets on `v*`: only admins can create a tag, and no one, admins included, can move or delete one without first changing the ruleset.
+See [Repository Settings](#repository-settings).
+
+## Repository Settings
+
+Settings are applied by hand and recorded here.
+When one changes, update this section in the same piece of work.
+
+| Setting | Value |
+| :-- | :-- |
+| Ruleset `main: PR and CI required` | On the default branch: PR required with no approvals, merge commits only, the [CI](./.github/workflows/ci.yml) jobs required, force push and deletion blocked. No bypass actors, admins included. Branches need not be up to date with `main` to merge. |
+| Ruleset `v* tags: admin-only creation` | Only admins can create a `v*` tag |
+| Ruleset `v* tags: immutable` | `v*` tags cannot be moved or deleted. No bypass actors. |
+| Merging | Merge commits only, head branches deleted on merge, auto-merge off, no "Update branch" suggestions |
+| Allowed actions | GitHub-owned, plus an explicit list of third-party actions. Full-length SHA pins required. |
+| Workflow token | Read-only by default, and Actions cannot approve PRs |
+| Secret scanning | On, with push protection |
+| Dependabot | Alerts and security updates on. Version updates are configured in [dependabot.yml](./.github/dependabot.yml). |
+| CodeQL | Default setup for Go and Actions. Advisory, not a required check. |
+| Private vulnerability reporting | On, see [SECURITY.md](./SECURITY.md) |
+| Wiki, Projects | Off |
+| Topics | `golang`, `homelab`, `icmp`, `prometheus-exporter` |
+
+> [!IMPORTANT]
+> Required checks are matched by job name, including matrix values such as `build (linux, amd64)`.
+> Renaming or removing a CI job or matrix entry leaves a required check that never reports, which blocks every merge until the ruleset is updated. A new job is not required until it is added to the ruleset.
+>
+> Likewise, a workflow that starts using a new third-party action, including one nested in a composite action, fails until the action is added to the allowlist.
+
 Inspect them with:
 
 ```sh
-gh api repos/boweeb/net-vitals/rulesets
-gh api repos/boweeb/net-vitals/rulesets/<id>
+repo=repos/boweeb/net-vitals
+
+# Rulesets: list, then read one. Or show everything in effect on main.
+gh api "${repo}/rulesets"
+gh api "${repo}/rulesets/<id>"
+gh api "${repo}/rules/branches/main"
+
+# Merging, wiki, projects, secret scanning
+gh api "${repo}" --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge, allow_auto_merge, allow_update_branch, has_wiki, has_projects, topics, security_and_analysis}'
+
+# Actions policy
+gh api "${repo}/actions/permissions"
+gh api "${repo}/actions/permissions/selected-actions"
+gh api "${repo}/actions/permissions/workflow"
+
+# Security features
+# 204: on, 404: off
+gh api -i "${repo}/vulnerability-alerts"
+gh api "${repo}/automated-security-fixes"
+gh api "${repo}/code-scanning/default-setup"
+gh api "${repo}/private-vulnerability-reporting"
 ```
 
 ## Bad Release
