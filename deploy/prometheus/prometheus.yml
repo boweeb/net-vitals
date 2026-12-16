@@ -1,8 +1,8 @@
 # NetVitals Prometheus configuration.
 #
-# The exporter runs natively under systemd on the host, not inside this
-# compose stack. Prometheus reaches it over the host network. The Linux
-# path is wired in docker-compose.yml via:
+# The exporter runs in the compose stack with host networking, so Prometheus
+# reaches it at a host address rather than by service name. The Linux path
+# is wired in docker-compose.yml via:
 #   extra_hosts:
 #     - "host.docker.internal:host-gateway"
 # That gives the prometheus container a stable hostname for the host bridge

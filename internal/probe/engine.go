@@ -2,6 +2,7 @@ package probe
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -9,8 +10,8 @@ import (
 
 // ProbeFunc is the per-target probe primitive. The engine calls it once
 // per target per cycle. Production wiring passes Probe; tests pass an
-// in-memory fake so cycle assembly can be exercised without raw sockets
-// or privileges.
+// in-memory fake so cycle assembly can be exercised without opening
+// ICMP sockets.
 type ProbeFunc func(ctx context.Context, target string, zone Zone) (Result, error)
 
 // EngineConfig is the slice of NetVitals configuration the engine needs
@@ -107,7 +108,10 @@ func (e *Engine) cycle(ctx context.Context) *Snapshot {
 		wg.Add(1)
 		go func(i int, spec targetSpec) {
 			defer wg.Done()
-			res, _ := e.probe(ctx, spec.addr, spec.zone)
+			res, err := e.probe(ctx, spec.addr, spec.zone)
+			if err != nil && ctx.Err() == nil {
+				slog.Error("probe failed", "target", spec.addr, "zone", spec.zone, "err", err)
+			}
 			// Setup errors (e.g. invalid IP) can leave Target unset.
 			// Backfill so the snapshot is always coherent: full loss,
 			// no latency, correct labels for downstream metrics.

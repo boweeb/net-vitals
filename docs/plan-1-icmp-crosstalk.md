@@ -1,6 +1,6 @@
 ---
 title: Fix ICMP reply cross-talk between concurrent bursts
-status: planned
+status: implemented (latency follow-up open)
 created: 2026-12-03
 author: Jesse Butcher (with Claude)
 priority: no rush
@@ -10,6 +10,7 @@ blocks:
 see also:
   - TDD.md
   - PLAN.md
+  - latency-inflation.md
 ---
 
 # Fix ICMP Reply Cross-Talk Between Concurrent Bursts
@@ -74,17 +75,17 @@ The one genuine argument for raw sockets is portability: datagram ICMP sockets r
 
 ## Planned Changes
 
-- [ ] Open sockets with `icmp.ListenPacket("udp4", "0.0.0.0")` / `("udp6", "::")` instead of `ip4:icmp` / `ip6:ipv6-icmp`.
+- [x] Open sockets with `icmp.ListenPacket("udp4", "0.0.0.0")` / `("udp6", "::")` instead of `ip4:icmp` / `ip6:ipv6-icmp`.
   - Destination becomes `*net.UDPAddr{IP: ip}` rather than `*net.IPAddr`.
   - The kernel rewrites the echo ID to a per-socket identifier and only delivers that socket's replies, which eliminates cross-talk at the source.
   - **Remove the `echo.ID != id` check**: the kernel-assigned ID will never equal the PID, so the current check would reject every reply. Keep sequence-number matching.
-- [ ] Validate every reply (defense in depth, independent of socket type):
+- [x] Validate every reply (defense in depth, independent of socket type):
   - message type is `ipv4.ICMPTypeEchoReply` / `ipv6.ICMPTypeEchoReply`;
   - peer address from `ReadFrom` equals the probed target.
-- [ ] On socket-open failure with `EACCES`/`EPERM`, return an error whose message names `net.ipv4.ping_group_range` and the process GID, so a misconfigured host yields an actionable log line instead of silent 100% loss.
-- [ ] Update the doc comment on `burst()` (it currently references `CAP_NET_RAW` and the raw-socket deployment model).
-- [ ] Add a regression test for cross-talk: concurrent bursts to one live and one black-holed target in an unprivileged `unshare -rn` namespace, asserting the dead target reports full loss. Skip (not fail) when user namespaces are unavailable. Keep it opt-in, consistent with PLAN.md's guidance on privileged live probe coverage.
-- [ ] Touch [TDD.md](./TDD.md) §3/§6 and [README.md](../README.md) only as far as needed to stop claiming raw sockets are required. The broader container-first rewrite of these documents belongs to [plan 2](./plan-2-container-first-docs.md).
+- [x] On socket-open failure with `EACCES`/`EPERM`, return an error whose message names `net.ipv4.ping_group_range` and the process GID, so a misconfigured host yields an actionable log line instead of silent 100% loss.
+- [x] Update the doc comment on `burst()` (it currently references `CAP_NET_RAW` and the raw-socket deployment model).
+- [x] Add a regression test for cross-talk: concurrent bursts to one live and one black-holed target in an unprivileged `unshare -rn` namespace, asserting the dead target reports full loss. Skip (not fail) when user namespaces are unavailable. Keep it opt-in, consistent with PLAN.md's guidance on privileged live probe coverage.
+- [x] Touch [TDD.md](./TDD.md) §3/§6 and [README.md](../README.md) only as far as needed to stop claiming raw sockets are required. The broader container-first rewrite of these documents belongs to [plan 2](./plan-2-container-first-docs.md).
 
 ## Deliberately Out of Scope
 
@@ -98,3 +99,18 @@ The one genuine argument for raw sockets is portability: datagram ICMP sockets r
 - The exporter probes successfully with no file capabilities on the binary (`setcap -r`), as the unprivileged `netvitals` user.
 - `task lint` and `task test` pass.
 - The 31–33 ms magnitude anomaly is either gone or has a follow-up note.
+
+## Results (2026-12-16)
+
+The regression test is [icmp_netns_linux_test.go](../internal/probe/icmp_netns_linux_test.go), run with `NETVITALS_NETNS_TEST=1 go test -run TestBurstCrosstalk -v ./internal/probe`.
+It failed against the old code for both IPv4 and IPv6 (dead targets fully "answered") and passes with the fix.
+
+On a real network, the fixed binary probed successfully with no file capabilities as an ordinary unprivileged user, reported no loss for live targets, and reported full loss for a black-holed target.
+Running as the `netvitals` service user on the deployed host has not been checked.
+
+The engine previously discarded probe errors, so it now logs them; otherwise the `ping_group_range` message would never have been seen.
+
+## Follow-up: Latency Magnitude
+
+The magnitude anomaly did **not** disappear with the fix, so reported latencies still do not match `ping`.
+It is tracked separately in [latency-inflation.md](./latency-inflation.md).

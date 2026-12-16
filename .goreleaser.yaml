@@ -1,0 +1,72 @@
+version: 2
+
+project_name: netvitals
+
+builds:
+  - id: netvitals
+    main: ./cmd/netvitals
+    binary: netvitals
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: netvitals
+    formats: [tar.gz]
+
+sboms:
+  - artifacts: archive
+
+# Keyless: signed against Sigstore using the OIDC token the release workflow mints.
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - --bundle=${signature}
+      - ${artifact}
+      - --yes
+    artifacts: checksum
+
+kos:
+  - id: netvitals
+    build: netvitals
+    main: ./cmd/netvitals
+    # Floating on purpose, to pick up base image security patches on each release.
+    base_image: gcr.io/distroless/static:nonroot
+    repositories:
+      - ghcr.io/boweeb/net-vitals
+    bare: true
+    platforms:
+      - linux/amd64
+    tags:
+      - "{{.Version}}"
+      - "{{ if or .IsSnapshot (not .Prerelease) }}latest{{ end }}"
+    creation_time: "{{.CommitTimestamp}}"
+
+docker_signs:
+  - cmd: cosign
+    artifacts: manifests
+    args:
+      - sign
+      - ${artifact}
+      - --yes
+    output: true
+
+release:
+  prerelease: auto
+  github:
+    owner: boweeb
+    name: net-vitals
+
+changelog:
+  # No sort: goreleaser sorts alphabetically by subject; unset keeps git log order.
+  use: git

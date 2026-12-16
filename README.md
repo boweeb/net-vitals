@@ -21,7 +21,7 @@ task format
 # Lint with gofmt + go vet.
 task lint
 
-# Run against the example config (apply cap_net_raw first if probing live).
+# Run against the example config.
 task run
 ```
 
@@ -41,73 +41,53 @@ The exporter exposes three HTTP endpoints:
 
 ## Deployment
 
-NetVitals runs natively under systemd on the target host. The visualization
-stack (Prometheus + Grafana) runs from `docker-compose.yml` and reaches the
-exporter over the host network.
+NetVitals runs as a distroless container alongside Prometheus and Grafana, all from [docker-compose.yml](./docker-compose.yml).
 
-### Install on the host
+### Host requirement
+
+The exporter probes with unprivileged ICMP datagram sockets and needs no capabilities.
+The host's `net.ipv4.ping_group_range` must include the container's GID, `65532`.
+The Arch default allows all groups.
 
 ```sh
-# Build, install, and apply cap_net_raw to the installed binary.
-task install
+sysctl net.ipv4.ping_group_range
+```
 
-# Enable and start the service.
-sudo systemctl enable --now netvitals
+If the range excludes it, every target reports full loss and the exporter logs an error naming the sysctl.
 
-# Confirm it is up.
-systemctl status netvitals
+### Run the stack
+
+If this host still runs the old native systemd service, it holds the exporter's port.
+Follow the [migration steps](./docs/plan-3-container-packaging.md#migration-on-existing-hosts) instead, which stop it before starting the container.
+
+```sh
+# Edit the gateway and targets. The file must be readable by UID 65532.
+cp configs/config.example.yaml configs/config.yaml
+
+docker compose up -d
+
+# Confirm the exporter is probing.
 curl -s http://localhost:9876/readyz
 ```
 
-`task install` performs these steps:
+Prometheus listens on `:9090`, Grafana on `:3000`.
 
-1. Creates the `netvitals` system user and group if missing.
-2. Installs the binary at `/usr/local/bin/netvitals` and applies
-   `cap_net_raw+ep` so the unprivileged service can open ICMP raw sockets.
-3. Seeds `/etc/netvitals/config.yaml` from the example config and
-   `/etc/netvitals/netvitals.env` from the example env file (existing files
-   are preserved).
-4. Installs the systemd unit at `/etc/systemd/system/netvitals.service` and
-   reloads systemd.
+The exporter uses host networking, so `/metrics` is exposed on every host interface by default.
+Set `NETVITALS_BIND_ADDR` to narrow that; the address must remain reachable from the Prometheus container, which scrapes `host.docker.internal:9876`, so `127.0.0.1` will not work.
 
-To remove the service:
+Long-term recording rules live in [deploy/prometheus/rules/](./deploy/prometheus/rules/) and the starter Grafana dashboard is provisioned from [deploy/grafana/provisioning/dashboards/](./deploy/grafana/provisioning/dashboards/).
 
-```sh
-task uninstall
-```
+### Images and releases
 
-Uninstall stops and disables the unit, removes the binary and unit file,
-and reloads systemd. The `/etc/netvitals` config tree is preserved on
-purpose so an upgrade path does not drop operator state.
+Pushing a `v*` tag runs the [release workflow](./.github/workflows/release.yml), which publishes `ghcr.io/boweeb/net-vitals` with the version and `latest` tags (prereleases get only the version tag).
+GHCR may create the package as private; after the first release, make it public in the package settings or `docker login ghcr.io` before pulling.
 
-### Capability model
-
-The exporter only needs `CAP_NET_RAW` to open ICMP sockets. The systemd
-unit at [deploy/systemd/netvitals.service](./deploy/systemd/netvitals.service)
-keeps capability handling in two places for defense-in-depth:
-
-- File capability on the binary: `setcap cap_net_raw+ep` applied by
-  `task install` (or `task setcap` for an in-place dev binary).
-- Systemd directives: `CapabilityBoundingSet=CAP_NET_RAW`,
-  `AmbientCapabilities=CAP_NET_RAW`, plus `NoNewPrivileges=true` and the
-  hardening directives documented in the unit file.
-
-### Visualization stack
+To run a local build instead of a published image (needs goreleaser, syft, and Docker):
 
 ```sh
-docker compose up -d prometheus grafana
+task release:snapshot
+NETVITALS_IMAGE=netvitals:dev docker compose up -d
 ```
-
-Prometheus listens on `:9090`, Grafana on `:3000`. The compose file maps
-`host.docker.internal` to `host-gateway` so
-[deploy/prometheus/prometheus.yml](./deploy/prometheus/prometheus.yml) can
-scrape the host-resident exporter at `host.docker.internal:9876` on Linux,
-macOS, and Windows. Update the target if you change `NETVITALS_PORT`.
-
-Long-term recording rules live in
-[deploy/prometheus/rules/](./deploy/prometheus/rules/) and the starter
-Grafana dashboard is provisioned from
-[deploy/grafana/provisioning/dashboards/](./deploy/grafana/provisioning/dashboards/).
 
 ## Layout
 
@@ -119,6 +99,6 @@ internal/metrics/     # prometheus.Collector implementation
 internal/status/      # status truth-table evaluation
 internal/server/      # HTTP handler (/metrics, /healthz, /readyz)
 configs/              # example configuration
-deploy/               # systemd unit, prometheus and grafana scaffolding
+deploy/               # prometheus and grafana scaffolding
 docs/                 # planning and design docs
 ```

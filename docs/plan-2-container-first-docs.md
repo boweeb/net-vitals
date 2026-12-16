@@ -1,6 +1,6 @@
 ---
 title: Reframe design docs as container-first
-status: planned
+status: implemented
 created: 2026-12-03
 author: Jesse Butcher (with Claude)
 priority: no rush
@@ -44,18 +44,18 @@ Bridge mode would also work (Docker 20.10+ sets a wide `ping_group_range` in new
 
 ## Planned Changes
 
-- [ ] [AGENTS.md](../AGENTS.md)
+- [x] [AGENTS.md](../AGENTS.md)
   - "Project Snapshot": replace "bare-metal Arch Linux" with the container-first target and distribution scope.
   - "Runtime model": single static binary shipped as a distroless container image, scraped by Prometheus.
-  - "Layout": update the `deploy/` description once systemd scaffolding is removed (or defer that line to plan 3).
+  - "Layout": update the `deploy/` description once systemd scaffolding is removed (or defer that line to plan 3). (Not applicable: the section was removed in `0da3e60`.)
   - "Locked Decisions": add the container-first decision, host networking, and unprivileged ICMP datagram sockets so they are not re-litigated.
-- [ ] [TDD.md](./TDD.md)
+- [x] [TDD.md](./TDD.md)
   - §3 table: replace the "Service Mgr: systemd" and "Privilege Mgmt: libcap / setcap" rows with container runtime and "none required (unprivileged ICMP datagram sockets; requires host `ping_group_range` to include the process GID)". Consider adding a "Release" row for goreleaser + ko.
   - §5.1: the exporter is built as a container image and runs in the compose stack alongside Prometheus and Grafana, rather than as a systemd unit under a dedicated user.
   - §6 item 3 ("Security"): replace the `setcap` / `CapabilityBoundingSet` description with the container hardening posture.
-- [ ] [PLAN.md](./PLAN.md)
+- [x] [PLAN.md](./PLAN.md)
   - "Cross-Cutting Decisions → Privilege model": mark as superseded and point to this document. Prefer a short superseded note over rewriting history, since PLAN.md is the historical record of the MVP build-out.
-- [ ] [README.md](../README.md): defer the substantive rewrite (install steps, privilege model section) to plan 3, which changes the actual workflow. At most, add a short note pointing to these plans.
+- [x] [README.md](../README.md): defer the substantive rewrite (install steps, privilege model section) to plan 3, which changes the actual workflow. At most, add a short note pointing to these plans.
 
 ## Deliberately Out of Scope
 
