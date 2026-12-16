@@ -35,10 +35,10 @@
 | :----------------- | :--------------------- | :----------------------------------------------------------------- |
 | **Logic/Prober**   | Go (Golang)            | Native performance on Arch; single static binary.                  |
 | **Task Runner**    | **Taskfile (go-task)** | Modern YAML-based build tool; replaces Makefile.                   |
-| **Service Mgr**    | **systemd**            | Native Arch service management; handles `setcap` and `User` logic. |
+| **Service Mgr**    | **systemd**            | Native Arch service management; handles `User` logic.              |
 | **TSDB**           | Prometheus             | Docker-based; handles all time-series logic.                       |
 | **Frontend**       | Grafana                | Docker-based; robust visualization.                                |
-| **Privilege Mgmt** | `libcap` / `setcap`    | Allows ICMP raw sockets for the non-root `netvitals` user.         |
+| **Privilege Mgmt** | None required          | Unprivileged ICMP datagram sockets, gated by `ping_group_range`.   |
 
 
 ## 4. Configuration Strategy
@@ -70,7 +70,7 @@ To support the "1 Year" view without lagging the UI, the Prometheus deployment w
 
 1. **The Collector:** Implements `prometheus.Collector`. It serves the results of the _most recent_ internal ticker cycle upon scrape.
 2. **The Prober:** Uses `sync.WaitGroup` to fire all pings in parallel. Results are cached in a thread-safe `atomic.Value` or Mutex-protected struct.
-3. **Security:** `Taskfile` applies `cap_net_raw` to the binary; Systemd unit uses `CapabilityBoundingSet=CAP_NET_RAW` for defense-in-depth.
+3. **Security:** The prober uses unprivileged ICMP datagram sockets and needs no capabilities; the host's `net.ipv4.ping_group_range` must include the process GID. The Taskfile and systemd unit still grant `CAP_NET_RAW`, which is unused.
 
 
 ## 7. Diagnostic Logic (The "Truth Table")

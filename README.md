@@ -21,7 +21,7 @@ task format
 # Lint with gofmt + go vet.
 task lint
 
-# Run against the example config (apply cap_net_raw first if probing live).
+# Run against the example config.
 task run
 ```
 
@@ -63,7 +63,7 @@ curl -s http://localhost:9876/readyz
 
 1. Creates the `netvitals` system user and group if missing.
 2. Installs the binary at `/usr/local/bin/netvitals` and applies
-   `cap_net_raw+ep` so the unprivileged service can open ICMP raw sockets.
+   `cap_net_raw+ep` (no longer required; see the capability model below).
 3. Seeds `/etc/netvitals/config.yaml` from the example config and
    `/etc/netvitals/netvitals.env` from the example env file (existing files
    are preserved).
@@ -82,9 +82,12 @@ purpose so an upgrade path does not drop operator state.
 
 ### Capability model
 
-The exporter only needs `CAP_NET_RAW` to open ICMP sockets. The systemd
-unit at [deploy/systemd/netvitals.service](./deploy/systemd/netvitals.service)
-keeps capability handling in two places for defense-in-depth:
+The exporter needs no capabilities. It probes with unprivileged ICMP datagram
+sockets, which requires the `net.ipv4.ping_group_range` sysctl to include a GID
+of the service user (the Arch default allows all groups).
+
+`CAP_NET_RAW` is unused but still granted by the install tooling and the unit at
+[deploy/systemd/netvitals.service](./deploy/systemd/netvitals.service):
 
 - File capability on the binary: `setcap cap_net_raw+ep` applied by
   `task install` (or `task setcap` for an in-place dev binary).
