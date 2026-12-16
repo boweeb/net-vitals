@@ -2,6 +2,7 @@ package probe
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -18,13 +19,15 @@ const (
 	protocolICMPv6 = 58
 )
 
-// burst opens a raw ICMP socket, sends BurstSize echo requests to ip, and
-// collects matching replies until all are received or the context expires.
-// It returns the RTTs of successful replies in arrival order.
+// burst opens an unprivileged ICMP datagram socket, sends BurstSize echo
+// requests to ip, and collects matching replies until all are received or
+// the context expires. It returns the RTTs of successful replies in arrival
+// order.
 //
-// The implementation assumes the binary holds CAP_NET_RAW (set via setcap
-// or systemd capability bounding); see docs/PLAN.md for the deployment
-// privilege model.
+// The kernel assigns each socket its own echo ID and delivers only that
+// socket's replies, which keeps concurrent bursts isolated. No capabilities
+// are needed, but net.ipv4.ping_group_range must include a GID of the
+// process (the sysctl covers IPv6 too).
 func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 	var (
 		network    string
@@ -33,12 +36,12 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		protocol   int
 	)
 	if ip4 := ip.To4(); ip4 != nil {
-		network = "ip4:icmp"
+		network = "udp4"
 		listenAddr = "0.0.0.0"
 		msgType = ipv4.ICMPTypeEcho
 		protocol = protocolICMPv4
 	} else {
-		network = "ip6:ipv6-icmp"
+		network = "udp6"
 		listenAddr = "::"
 		msgType = ipv6.ICMPTypeEchoRequest
 		protocol = protocolICMPv6
@@ -46,7 +49,7 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 
 	conn, err := icmp.ListenPacket(network, listenAddr)
 	if err != nil {
-		return nil, fmt.Errorf("probe: open %s: %w", network, err)
+		return nil, openError(network, err)
 	}
 	defer conn.Close()
 
@@ -58,8 +61,7 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		return nil, fmt.Errorf("probe: set deadline: %w", err)
 	}
 
-	id := os.Getpid() & 0xffff
-	dst := &net.IPAddr{IP: ip}
+	dst := &net.UDPAddr{IP: ip}
 
 	// sendTimes tracks every sequence number we successfully transmitted,
 	// so we can match replies and skip dropped sends without inflating
@@ -70,7 +72,6 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 			Type: msgType,
 			Code: 0,
 			Body: &icmp.Echo{
-				ID:   id,
 				Seq:  seq,
 				Data: []byte("netvitals"),
 			},
@@ -94,31 +95,59 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		if err := ctx.Err(); err != nil {
 			break
 		}
-		n, _, err := conn.ReadFrom(buf)
+		n, peer, err := conn.ReadFrom(buf)
 		if err != nil {
 			// Read deadline reached or other read error: stop collecting.
 			break
 		}
 		recvAt := time.Now()
 
-		rm, err := icmp.ParseMessage(protocol, buf[:n])
-		if err != nil {
-			continue
-		}
-		echo, ok := rm.Body.(*icmp.Echo)
+		seq, ok := replySeq(protocol, buf[:n], peer, ip)
 		if !ok {
 			continue
 		}
-		if echo.ID != id {
-			continue
-		}
-		sentAt, ok := sendTimes[echo.Seq]
+		sentAt, ok := sendTimes[seq]
 		if !ok {
 			continue
 		}
-		delete(sendTimes, echo.Seq)
+		delete(sendTimes, seq)
 		rtts = append(rtts, recvAt.Sub(sentAt))
 	}
 
 	return rtts, nil
+}
+
+// openError wraps a socket-open failure, naming the sysctl when the failure
+// is a permission error.
+func openError(network string, err error) error {
+	if errors.Is(err, os.ErrPermission) {
+		return fmt.Errorf("probe: open %s: %w (check that sysctl net.ipv4.ping_group_range includes gid %d)", network, err, os.Getegid())
+	}
+	return fmt.Errorf("probe: open %s: %w", network, err)
+}
+
+// replySeq returns the sequence number of b if it is an echo reply from
+// target. Anything else, including echo requests, is rejected. The echo ID
+// is not checked: the kernel assigns it per socket.
+func replySeq(protocol int, b []byte, peer net.Addr, target net.IP) (int, bool) {
+	addr, ok := peer.(*net.UDPAddr)
+	if !ok || !addr.IP.Equal(target) {
+		return 0, false
+	}
+	rm, err := icmp.ParseMessage(protocol, b)
+	if err != nil {
+		return 0, false
+	}
+	var want icmp.Type = ipv4.ICMPTypeEchoReply
+	if protocol == protocolICMPv6 {
+		want = ipv6.ICMPTypeEchoReply
+	}
+	if rm.Type != want {
+		return 0, false
+	}
+	echo, ok := rm.Body.(*icmp.Echo)
+	if !ok {
+		return 0, false
+	}
+	return echo.Seq, true
 }
