@@ -33,7 +33,7 @@ services:
     command: ["-config", "/etc/netvitals/config.yaml"]
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
     container_name: netvitals-prometheus
     restart: unless-stopped
     extra_hosts:
@@ -46,11 +46,14 @@ services:
       - "9090:9090"
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.0
     container_name: netvitals-grafana
     restart: unless-stopped
     depends_on:
       - prometheus
+    environment:
+      # Applied only when Grafana initializes its data volume.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env, see .env.example}
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
