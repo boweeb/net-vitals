@@ -82,7 +82,7 @@ Remove rather than maintain a second deployment contract (PLAN.md already warns 
 ## Acceptance Criteria
 
 - `goreleaser release --snapshot --clean` produces an amd64 archive and a distroless nonroot image locally.
-- The containerized exporter, running with `cap_drop: [ALL]`, `read_only: true`, and `no-new-privileges`, reports correct per-target latency and loss on the real host.
+- The containerized exporter, running with `cap_drop: [ALL]`, `read_only: true`, and `no-new-privileges`, reports correct per-target loss on the real host, and per-target latency no worse than the native binary measured back to back on the same host. Absolute latency accuracy is a separate open issue; see [latency-inflation.md](./latency-inflation.md).
 - Prometheus scrapes it and the Grafana dashboards populate.
 - No remaining references to `setcap`, `CAP_NET_RAW`, or the systemd unit outside clearly marked history ([PLAN.md](./PLAN.md), `docs/.arx/`).
 - `task lint` and `task test` pass.
