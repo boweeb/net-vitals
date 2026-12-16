@@ -1,6 +1,6 @@
 ---
 title: Container packaging with goreleaser and ko; retire native packaging
-status: planned
+status: implemented (host migration pending)
 created: 2026-12-03
 author: Jesse Butcher (with Claude)
 priority: no rush
@@ -60,19 +60,38 @@ Notes:
 
 Remove rather than maintain a second deployment contract (PLAN.md already warns against one):
 
-- [ ] [`deploy/systemd/`](../deploy/systemd) (unit and env example).
-- [ ] [`pkg/arch/`](../pkg/arch) (tracked PKGBUILD, install hook, and sysusers; the untracked `makepkg` outputs alongside them can simply be deleted). Note that goreleaser's `nfpms` can generate an Arch package from config if one is ever wanted again, without a hand-maintained PKGBUILD.
-- [ ] [`Taskfile.yml`](../Taskfile.yml) tasks `setcap`, `install`, `uninstall`, and `package`, plus the header comment about keeping `setcap` aligned with the unit. Keep the dev tasks (`build`, `test`, `lint`, `format`, `run`, `tidy`, `clean`). Consider a `release:snapshot` task wrapping `goreleaser release --snapshot --clean` for local image builds.
-- [ ] [README.md](../README.md): replace the native install, `setcap`, and systemd privilege-model sections with the container workflow and the `ping_group_range` host requirement.
-- [ ] [AGENTS.md](../AGENTS.md) "Layout" and "Preferred Commands": reflect the removals and any new tasks.
-
-> [!WARNING]
-> At the time of writing, `pkg/arch/PKGBUILD` has uncommitted local modifications. Commit or deliberately discard them before this plan deletes the directory.
+- [x] `deploy/systemd/` (unit and env example).
+- [x] `pkg/arch/` (tracked PKGBUILD, install hook, and sysusers; the untracked `makepkg` outputs alongside them can simply be deleted). Note that goreleaser's `nfpms` can generate an Arch package from config if one is ever wanted again, without a hand-maintained PKGBUILD.
+- [x] [`Taskfile.yml`](../Taskfile.yml) tasks `setcap`, `install`, `uninstall`, and `package`, plus the header comment about keeping `setcap` aligned with the unit. Keep the dev tasks (`build`, `test`, `lint`, `format`, `run`, `tidy`, `clean`). Consider a `release:snapshot` task wrapping `goreleaser release --snapshot --clean` for local image builds.
+- [x] [README.md](../README.md): replace the native install, `setcap`, and systemd privilege-model sections with the container workflow and the `ping_group_range` host requirement.
+- [x] [AGENTS.md](../AGENTS.md) "Layout" and "Preferred Commands": reflect the removals and any new tasks. (Both sections were removed in `0da3e60`; only "Locked Decisions" needed updating.)
 
 ## Migration on Existing Hosts
 
 - [ ] Stop and disable the systemd unit, remove the installed binary and unit file, and remove the `netvitals` system user if no longer needed. Preserve or relocate `/etc/netvitals/config.yaml` for the container's bind mount.
 - [ ] Bring up the compose stack and confirm Prometheus scrapes the containerized exporter with no gap beyond the cutover.
+
+On a host with the old `task install` layout, from the repo root. The native install is removed last, so there is a way back until the container is confirmed working.
+
+```sh
+# 1. Get the image and config in place while the old exporter is untouched.
+task release:snapshot                               # until a release is tagged
+export NETVITALS_IMAGE=netvitals:dev                # or put it in .env
+cp /etc/netvitals/config.yaml configs/config.yaml   # review the targets
+grep -v '^#' /etc/netvitals/netvitals.env           # carry any NETVITALS_* values into .env
+
+# 2. Cut over. To roll back: docker compose stop netvitals && sudo systemctl enable --now netvitals
+sudo systemctl disable --now netvitals
+docker compose up -d
+
+# 3. Verify, including the netvitals target at http://localhost:9090/targets
+curl -sf http://localhost:9876/readyz
+
+# 4. Only then remove the native install.
+sudo rm /etc/systemd/system/netvitals.service /usr/local/bin/netvitals
+sudo systemctl daemon-reload
+id netvitals && sudo userdel netvitals
+```
 
 ## Deliberately Out of Scope
 
@@ -86,3 +105,9 @@ Remove rather than maintain a second deployment contract (PLAN.md already warns 
 - Prometheus scrapes it and the Grafana dashboards populate.
 - No remaining references to `setcap`, `CAP_NET_RAW`, or the systemd unit outside clearly marked history ([PLAN.md](./PLAN.md), `docs/.arx/`).
 - `task lint` and `task test` pass.
+
+## Implementation Notes
+
+- goreleaser OSS has no way to make `signs` conditional, so a snapshot on a host without cosign needs `--skip=sign`. `task release:snapshot` passes it.
+- The optional healthcheck subcommand was not added; nothing in the stack needs `service_healthy`.
+- The release workflow has not run yet. It first runs when a `v*` tag is pushed.

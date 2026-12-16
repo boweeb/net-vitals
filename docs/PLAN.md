@@ -486,9 +486,9 @@ the review so later phases do not have to re-derive what is intentional.
 | §2.1 Internal ticker, dual-zone probing, IP-only targets, 5 s context | Met | [`internal/probe`](../internal/probe) |
 | §2.2 `netvitals_latency_seconds` / `netvitals_packet_loss_ratio` / `netvitals_composite_latency_seconds` / `netvitals_status_code` | Met | [`internal/metrics/collector.go`](../internal/metrics/collector.go) |
 | §4 Env-driven bind + YAML config (`interval`, zones, `outlier_rejection`) | Met | [`internal/config`](../internal/config), [`configs/config.example.yaml`](../configs/config.example.yaml) |
-| §5.1 Push-button host install + compose viz stack | Met | [`Taskfile.yml`](../Taskfile.yml), [`deploy/systemd`](../deploy/systemd), [`docker-compose.yml`](../docker-compose.yml) |
+| §5.1 Push-button host install + compose viz stack | Met | [`Taskfile.yml`](../Taskfile.yml), `deploy/systemd` (since removed), [`docker-compose.yml`](../docker-compose.yml) |
 | §5.2 Recording rules `netvitals:latency:1h_avg`, `netvitals:availability:1d_ratio` | Met | [`deploy/prometheus/rules/netvitals.yml`](../deploy/prometheus/rules/netvitals.yml) |
-| §6 Collector reads most-recent cycle; thread-safe cache; `setcap` + `CapabilityBoundingSet` | Met | [`internal/probe`](../internal/probe), [`internal/metrics/collector.go`](../internal/metrics/collector.go), [`deploy/systemd/netvitals.service`](../deploy/systemd/netvitals.service) |
+| §6 Collector reads most-recent cycle; thread-safe cache; `setcap` + `CapabilityBoundingSet` | Met | [`internal/probe`](../internal/probe), [`internal/metrics/collector.go`](../internal/metrics/collector.go), `deploy/systemd/netvitals.service` (since removed) |
 | §7 Truth table including 0.250 s degraded threshold | Met | [`internal/status/status.go`](../internal/status/status.go) |
 
 ### Intentional deviations / additions beyond TDD

@@ -41,8 +41,7 @@ itself to a phase label.
 - Future packet-loss model: 4-packet burst per ticker cycle.
 - Grafana is scaffolded for automatic provisioning.
 - Deployment is container-first, with a single deployment contract: the exporter
-  runs in the compose stack. No parallel native (systemd) path. Native
-  packaging remains until [plan 3](./docs/plan-3-container-packaging.md) lands.
+  runs in the compose stack. No parallel native (systemd) path.
 - The exporter container uses host networking, for measurement fidelity.
 - Probing uses unprivileged ICMP datagram sockets and needs no capabilities.
   The host's `net.ipv4.ping_group_range` must include the process GID.

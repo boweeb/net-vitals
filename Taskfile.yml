@@ -1,25 +1,11 @@
 version: "3"
 
 # NetVitals task runner.
-# Install / uninstall targets match the systemd unit's expected paths
-# (see deploy/systemd/netvitals.service). Capability handling stays
-# aligned: `setcap cap_net_raw+ep` here matches CapabilityBoundingSet=
-# CAP_NET_RAW + AmbientCapabilities=CAP_NET_RAW in the unit. The install
-# targets shell out to `sudo`; run them on the host where systemd runs.
 
 vars:
   BINARY: netvitals
   PKG: ./...
   CONFIG: configs/config.example.yaml
-
-  # Install paths (kept in sync with deploy/systemd/netvitals.service).
-  INSTALL_BIN: /usr/local/bin/netvitals
-  INSTALL_ETC: /etc/netvitals
-  INSTALL_CONFIG: /etc/netvitals/config.yaml
-  INSTALL_ENV: /etc/netvitals/netvitals.env
-  INSTALL_UNIT: /etc/systemd/system/netvitals.service
-  SERVICE_USER: netvitals
-  SERVICE_GROUP: netvitals
 
 tasks:
   default:
@@ -71,48 +57,10 @@ tasks:
     desc: Remove build artifacts.
     cmds:
       - rm -f {{.BINARY}}
-      - rm -rf pkg/arch/src pkg/arch/pkg pkg/arch/netvitals
-      - rm -f pkg/arch/*.pkg.tar.zst
+      - rm -rf dist
 
-  setcap:
-    desc: Apply cap_net_raw+ep to the local binary so it can open ICMP raw sockets without root.
-    deps: [build]
+  release:snapshot:
+    desc: Build the archive and image locally, unsigned. Tags the image netvitals:dev.
     cmds:
-      - sudo setcap cap_net_raw+ep ./{{.BINARY}}
-
-  install:
-    desc: Install the binary, config, env file, and systemd unit on this host.
-    deps: [build]
-    cmds:
-      # Service account. Idempotent: silently passes when the user exists.
-      - sudo getent group {{.SERVICE_GROUP}} >/dev/null || sudo groupadd --system {{.SERVICE_GROUP}}
-      - sudo id -u {{.SERVICE_USER}} >/dev/null 2>&1 || sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid {{.SERVICE_GROUP}} {{.SERVICE_USER}}
-
-      # Binary + capability. Capability is applied in place after install.
-      - sudo install -m 0755 ./{{.BINARY}} {{.INSTALL_BIN}}
-      - sudo setcap cap_net_raw+ep {{.INSTALL_BIN}}
-
-      # Config tree. Existing files are preserved; only missing ones are seeded.
-      - sudo install -d -m 0755 {{.INSTALL_ETC}}
-      - test -f {{.INSTALL_CONFIG}} || sudo install -m 0644 ./{{.CONFIG}} {{.INSTALL_CONFIG}}
-      - test -f {{.INSTALL_ENV}} || sudo install -m 0644 ./deploy/systemd/netvitals.env.example {{.INSTALL_ENV}}
-
-      # Systemd unit + reload. Operators run `systemctl enable --now netvitals`.
-      - sudo install -m 0644 ./deploy/systemd/netvitals.service {{.INSTALL_UNIT}}
-      - sudo systemctl daemon-reload
-      - 'echo "netvitals installed. Enable with sudo systemctl enable --now netvitals"'
-
-  uninstall:
-    desc: Remove the netvitals binary, systemd unit, and disable the service. Config is preserved.
-    cmds:
-      - sudo systemctl disable --now netvitals.service || true
-      - sudo rm -f {{.INSTALL_UNIT}}
-      - sudo systemctl daemon-reload
-      - sudo rm -f {{.INSTALL_BIN}}
-      - 'echo "netvitals uninstalled. Config preserved at {{.INSTALL_ETC}}"'
-
-  package:
-    desc: Build an Arch Linux package (.pkg.tar.zst) installable with pacman -U.
-    dir: pkg/arch
-    cmds:
-      - makepkg -sf --noconfirm
+      - goreleaser release --snapshot --clean --skip=sign
+      - docker tag goreleaser.ko.local:latest netvitals:dev

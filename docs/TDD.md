@@ -58,9 +58,6 @@
 - **Exporter:** Built as a distroless (`static:nonroot`) container image and run with host networking.
 - **Stack:** `docker-compose.yml` orchestrates the exporter, Prometheus, and Grafana.
 
-> [!NOTE]
-> This is the decided target. Until [plan 3](./plan-3-container-packaging.md) is implemented, the repository still installs the exporter natively and the compose file runs only Prometheus and Grafana.
-
 #### Why container-first
 
 The original bare-metal directive was a simplification, and the native service existed mostly to contain the privilege that raw ICMP sockets required.
