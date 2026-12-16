@@ -262,11 +262,14 @@ It contains `ci.yml`, so it is the first PR gated by its own CI.
 - [ ] Fix the findings that config reports on existing code, so CI is green on its first run. As of 2026-12-16 these are `errcheck` hits in [`icmp.go`](../internal/probe/icmp.go) (`conn.Close`) and [`engine_test.go`](../internal/probe/engine_test.go).
 - [ ] Add `ci.yml`: lint, test, build, `goreleaser check`, `promtool` checks, `govulncheck`. Trigger on `pull_request` with **no branch filter** (a `branches: [main]` filter would skip every PR in a stack except the bottom one), and on `push` to `main` (the release task checks CI status on the tip of `main`, which is a merge commit no PR run has seen).
 - [ ] Harden `release.yml`: ancestry check, `GORELEASER_CURRENT_TAG: ${{ github.ref_name }}`, SHA pins, per-job permissions
+- [ ] Run vet and tests in their own job with read-only permissions and `persist-credentials: false` on checkout, and make the publishing job depend on it. Today `go test` runs code from the tag in a job whose persisted token can write.
+- [ ] Give the release workflow a `concurrency` group without `cancel-in-progress`, so overlapping releases do not race to move `latest`
 - [ ] goreleaser: build targets per D8, sign images by digest, reproducible timestamps, changelog
 - [ ] Update the target platform in `AGENTS.md` per D8
 - [ ] Add `toolchain` to `go.mod`
 - [ ] Add `dependabot.yml`
 - [ ] Pin compose images, require the Grafana password, and add `.env.example` per D6
+- [ ] Add the `.env` setup to the README quickstart in the same change, since compose will refuse to start without the password
 - [ ] Add the `release` task per D2
 - [ ] Add `CONTRIBUTING.md` and `SECURITY.md`; link from README and `AGENTS.md`
 
