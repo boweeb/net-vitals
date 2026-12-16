@@ -19,6 +19,7 @@ tasks:
     desc: Refresh/update dependencies
     cmds:
       - go get -t -u ./...
+      - go get toolchain@patch
 
   build:
     desc: Compile the netvitals binary.
