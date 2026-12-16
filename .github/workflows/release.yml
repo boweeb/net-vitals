@@ -18,19 +18,37 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     steps:
+      # Pinned to the event commit: the tag ref is mutable.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      # Accident guard: a tag run uses the workflow file from the tagged commit.
-      # Fails closed, including when origin/main is unavailable.
+      # Accident guards: a tag run uses the workflow file from the tagged commit.
+      # Who can create a tag is restricted by a repository ruleset.
+      # Both fail closed, including when main or the CI status is unavailable.
       - name: Check that the tag is on main
         run: |
           if ! git merge-base --is-ancestor "${GITHUB_SHA}" refs/remotes/origin/main; then
             echo "::error::${GITHUB_REF_NAME} (${GITHUB_SHA}) could not be verified as an ancestor of main"
+            exit 1
+          fi
+
+      - name: Check that CI passed on main for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ci="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&event=push&branch=main&per_page=1" \
+            --jq '.workflow_runs[0] | if . == null then "none" elif .status != "completed" then .status else .conclusion end')"; then
+            echo "::error::could not read CI status for ${GITHUB_SHA}"
+            exit 1
+          fi
+          if [[ "${ci}" != "success" ]]; then
+            echo "::error::CI on main for ${GITHUB_SHA} is '${ci}', want 'success'"
             exit 1
           fi
 
@@ -54,6 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 

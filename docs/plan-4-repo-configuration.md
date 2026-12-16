@@ -79,7 +79,7 @@ Priority key: **P0** is a bug or an exposure, **P1** is needed for the workflow 
 | Pri | Setting | Current | Proposed | Why |
 | :-- | :-- | :-- | :-- | :-- |
 | P1 | Ruleset on `main` | None | Require a PR, require CI checks, block force push and deletion. Zero required approvals. | Solo maintainer: the gate is CI, and you cannot approve your own PR |
-| P1 | Ruleset on `v*` tags | None | Block update and deletion | A published version should always mean the same commit |
+| P1 | Ruleset on `v*` tags | None | Restrict creation to admins, block update and deletion | A published version should always mean the same commit |
 | P1 | Automatically delete head branches | Off | On | This is what makes GitHub retarget the next PR in a stack to `main` when the one below merges |
 | P1 | Merge methods | All allowed | See D1 | The choice affects how cleanly GitButler recognizes landed branches |
 | P1 | Auto-merge | Off | Keep off | Little value here. Note that nothing enforces bottom-up order: an upper PR's base is an unprotected feature branch, so it can be merged into its parent by hand at any time. |
@@ -238,6 +238,7 @@ To get a deployment off a bad image in the meantime, set `NETVITALS_IMAGE` to th
 | Required CI checks on `main` | Actions is down, or a check never reports | Closed: the merge waits |
 | `task release` preconditions | GitHub API is unreachable, or CI status is unknown | Closed: no tag is created |
 | Tag-is-on-`main` check | History is unavailable to the job | Closed: nothing is published. Accident guard only, per D7. |
+| CI-passed-on-`main` check in the release workflow | API error, no run for the commit, or the run is unfinished | Closed: nothing is published. Accident guard only, per D7. |
 | Signing and SBOM steps | Sigstore or syft fails mid-release | goreleaser aborts, but artifacts such as the image may already be pushed. Not atomic: recover by tagging the next patch version. |
 | Dependabot, CodeQL | Service is unavailable | Open: advisory only, never required checks |
 
@@ -285,7 +286,8 @@ Found while implementing:
 
 Settings changes, made after `ci.yml` is on `main` so the required check names exist.
 
-- [ ] `main` ruleset and `v*` tag ruleset
+- [ ] `main` ruleset
+- [x] `v*` tag rulesets, applied ahead of the rest of this phase: creation restricted to admins, update and deletion blocked for everyone
 - [ ] Actions allowlist and SHA pinning requirement
 - [ ] Dependabot alerts, CodeQL, private vulnerability reporting
 - [ ] Wiki and Projects off, topics set

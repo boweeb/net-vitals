@@ -66,7 +66,7 @@ There is no bottom-up loop, and no waiting for GitHub to retarget the next PR to
 
 1. Confirm `main` is what should ship.
 2. `task release -- vX.Y.Z`. Use `vX.Y.Z-rc.N` for a trial run; prereleases do not move `latest`. The task refuses unless the tag is new and CI is green on the tip of `main`, and also when it cannot tell.
-3. CI verifies the tag is on `main`, tests, and runs goreleaser.
+3. CI verifies the tag is on `main` and that CI passed there for that commit, tests, and runs goreleaser.
 4. Bump the deployment: `docker compose pull && docker compose up -d`. A prerelease does not move `latest`, so to deploy one, set `NETVITALS_IMAGE` to its version tag for both commands.
 
 Versioning is semver, starting at `v0.1.0`.
@@ -74,6 +74,15 @@ While on `0.x`, a breaking change to metric names, labels, config keys, or envir
 
 Let one release finish before cutting the next.
 Release runs are serialized, but GitHub holds only one run pending, so a further tag cancels it.
+
+A tag run uses the workflow file from the tagged commit, so the checks in the workflow only catch accidents.
+Publishing by tag is restricted by two repository rulesets on `v*`: only admins can create a tag, and no one, admins included, can move or delete one without first changing the ruleset.
+Inspect them with:
+
+```sh
+gh api repos/boweeb/net-vitals/rulesets
+gh api repos/boweeb/net-vitals/rulesets/<id>
+```
 
 ## Bad Release
 
