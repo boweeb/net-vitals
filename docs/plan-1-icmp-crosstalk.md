@@ -10,6 +10,7 @@ blocks:
 see also:
   - TDD.md
   - PLAN.md
+  - latency-inflation.md
 ---
 
 # Fix ICMP Reply Cross-Talk Between Concurrent Bursts
@@ -112,16 +113,4 @@ The engine previously discarded probe errors, so it now logs them; otherwise the
 ## Follow-up: Latency Magnitude
 
 The magnitude anomaly did **not** disappear with the fix, so reported latencies still do not match `ping`.
-The exporter reported the gateway at roughly 40–60 ms while `ping` measured about 7 ms.
-
-The likely cause is self-induced queueing: every target's burst is sent back-to-back at the same instant.
-Timing gateway RTT with a standalone script on unprivileged ICMP sockets (no Go, no exporter code) on the same host:
-
-| Send pattern | Median gateway RTT |
-| :-- | --: |
-| One packet, gateway only | ~9 ms |
-| Back-to-back burst, gateway only | ~15 ms |
-| Back-to-back burst to all targets at once | ~30 ms |
-
-A candidate fix is pacing: space the packets within a burst and stagger targets within a cycle, still inside `BurstTimeout`.
-That changes measurement semantics and is not part of this plan.
+It is tracked separately in [latency-inflation.md](./latency-inflation.md).
