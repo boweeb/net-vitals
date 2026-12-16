@@ -9,7 +9,6 @@ probing (Local LAN gateway + Remote Anycast endpoints) and exposes metrics
 plus a status code derived from a documented truth table. See [docs/TDD.md](./docs/TDD.md)
 for the full design.
 
-- Go module path: `github.com/boweeb/net-vitals`
 - Target platform: bare-metal Arch Linux (x86_64), but builds anywhere Go does.
 - Runtime model: single static binary scraped by Prometheus; visualized via Grafana.
 
@@ -21,34 +20,10 @@ and the deferred-work backlog. Source files no longer reference the build
 phases; new work should describe behavior directly rather than attaching
 itself to a phase label.
 
-## Layout
-
-```text
-cmd/netvitals/        # main entrypoint
-internal/config/      # config types, loading, validation
-internal/probe/       # ICMP probe engine and ticker loop
-internal/metrics/     # prometheus.Collector implementation
-internal/status/      # status truth-table evaluation
-configs/              # example configuration
-deploy/               # systemd, prometheus, grafana scaffolding
-docs/                 # planning and design docs
-```
-
-Add new directories only when the existing layout cannot host the change.
-
-## Preferred Commands
-
-Use the Taskfile rather than ad-hoc commands when possible.
-
-- `task build`  — `go build ./...`
-- `task test`   — `go test ./...`
-- `task format` (alias `task fmt`) — `gofmt -w .`
-- `task lint`   — `gofmt -l` + `go vet`
-- `task run`    — run the stub binary against `configs/config.example.yaml`
-- `go build ./...` — sanity check that the skeleton still compiles
-
 ## Conventions
 
+- Add new directories only when the existing layout cannot host the change.
+- Use the Taskfile rather than ad-hoc commands when possible.
 - Keep stubs minimal; do not introduce speculative abstractions.
 - Validate inputs at boundaries (config loading, env vars). Trust internal calls.
 - Targets in config must be IP literals. DNS lookups during outages are forbidden.
