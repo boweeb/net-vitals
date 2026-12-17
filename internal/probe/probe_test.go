@@ -114,14 +114,14 @@ func TestAggregateZeroSent(t *testing.T) {
 }
 
 func TestProbeRejectsNonIPLiteral(t *testing.T) {
-	_, err := Probe(context.Background(), "not-an-ip", ZoneRemote)
+	_, err := NewProber().Probe(context.Background(), "not-an-ip", ZoneRemote)
 	if err == nil {
 		t.Fatal("expected error for non-IP target, got nil")
 	}
 }
 
 func TestProbeRejectsEmptyTarget(t *testing.T) {
-	_, err := Probe(context.Background(), "", ZoneRemote)
+	_, err := NewProber().Probe(context.Background(), "", ZoneRemote)
 	if err == nil {
 		t.Fatal("expected error for empty target, got nil")
 	}

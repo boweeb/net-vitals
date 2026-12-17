@@ -1,6 +1,6 @@
 ---
 title: Pace echo requests so latency reflects the unloaded path
-status: proposed
+status: implemented (not released)
 created: 2026-12-17
 author: Jesse Butcher (with Claude)
 see also:
@@ -58,14 +58,14 @@ Loss accounting, reply validation, and `BurstTimeout` do not change.
 
 ## Planned Changes
 
-- [ ] Add the pacer, cancelable while waiting, with unit tests: concurrent reservations are at least the gap apart, and an idle pacer does not delay the first send.
-- [ ] Restructure `burst()` to interleave sends and reads.
-- [ ] Replace `Probe` and the `nil` default with the paced prober.
-- [ ] Add an opt-in namespace test beside [icmp_netns_linux_test.go](../internal/probe/icmp_netns_linux_test.go): loopback RTT stays well under the gap. This catches reading after sending.
+- [x] Add the pacer, cancelable while waiting, with unit tests: concurrent reservations are at least the gap apart, and an idle pacer does not delay the first send.
+- [x] Restructure `burst()` to interleave sends and reads.
+- [x] Replace `Probe` and the `nil` default with the paced prober.
+- [x] Add an opt-in namespace test beside [icmp_netns_linux_test.go](../internal/probe/icmp_netns_linux_test.go): loopback RTT stays well under the gap. This catches reading after sending.
   - `netnsScript` hardcodes `-test.run='^TestBurstCrosstalk$'`. Parameterize it, or the new test re-runs the cross-talk test and passes without measuring anything.
-- [ ] Add a namespace test that canceling the context ends a burst to a dead target promptly.
-- [ ] Add the target limit to [`config.go`](../internal/config/config.go), with tests at and over the limit. Add a test that `25 * BurstSize * gap` stays within 1 s, so the limit cannot drift from the pacer.
-- [ ] Update the latency definition in [TDD.md](./TDD.md) §2 and [PLAN.md](./PLAN.md), correct the "fire all pings in parallel" line in TDD §6, and document the target limit in [config.example.yaml](../configs/config.example.yaml).
+- [x] Add a namespace test that canceling the context ends a burst to a dead target promptly.
+- [x] Add the target limit to [`config.go`](../internal/config/config.go), with tests at and over the limit. Add a test that `25 * BurstSize * gap` stays within 1 s, so the limit cannot drift from the pacer.
+- [x] Update the latency definition in [TDD.md](./TDD.md) §2 and [PLAN.md](./PLAN.md), correct the "fire all pings in parallel" line in TDD §6, and document the target limit in [config.example.yaml](../configs/config.example.yaml).
 
 ## Deliberately Out of Scope
 
@@ -90,3 +90,28 @@ The exporter no longer reveals how the path behaves under a small burst.
 - On the real host, per-target medians are within a few ms of `ping` run in the same session, with the two not running at the same time.
 - A black-holed target still reports full loss, and live targets report none.
 - The same holds in the container deployment.
+
+## Results (2026-12-17)
+
+The pacing, shared-pacer, and cancellation tests are in [icmp_netns_linux_test.go](../internal/probe/icmp_netns_linux_test.go).
+The pacing and cancellation tests failed when the behavior they guard was removed: latency read 15 ms with the slot wait counted, and a canceled burst took the full 5 s.
+CI runs them all.
+`go test ./...`, with and without `-race`, and the namespace tests passed.
+`golangci-lint` is not installed on this host, so the lint ran as `go run` of the version CI pins, with no issues.
+
+On the real network at `interval: 5s`, medians in ms, with `ping` averages taken right after the exporter stopped:
+
+| Target | Exporter | `ping` |
+| :-- | --: | --: |
+| `192.168.11.1` | 7.6 | 6.9 |
+| `192.168.11.192` | 0.4 | 0.4 |
+| `1.1.1.1` | 24.0 | 26.7 |
+| `8.8.8.8` | 27.3 | 27.5 |
+| `9.9.9.9` | 25.8 | 25.8 |
+| `208.67.222.222` | 28.8 | 33.4 |
+
+The black-holed `192.0.2.1` reported full loss, and live targets reported none.
+
+In a container from the published image, with the compose service's restrictions and the new static binary mounted over the entrypoint, medians were in line with the above.
+A released image has not been tested.
+

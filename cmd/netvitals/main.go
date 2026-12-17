@@ -78,7 +78,7 @@ func run(configPath string, logger *slog.Logger) error {
 		Local:            cfg.Zones.Local,
 		Remote:           cfg.Zones.Remote,
 		OutlierRejection: cfg.OutlierRejection,
-	}, nil)
+	}, probe.NewProber().Probe)
 
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(metrics.NewCollector(engine))

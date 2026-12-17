@@ -72,6 +72,17 @@ func aggregate(target string, zone Zone, sent int, rtts []time.Duration) Result 
 	return res
 }
 
+// Prober probes targets, pacing echo requests across all of them. Share one
+// between every concurrent probe.
+type Prober struct {
+	pace *pacer
+}
+
+// NewProber returns a Prober that spaces sends SendGap apart.
+func NewProber() *Prober {
+	return &Prober{pace: &pacer{gap: SendGap}}
+}
+
 // Probe sends a BurstSize ICMP echo burst to target and returns the
 // aggregated Result. The burst is bounded by BurstTimeout; the caller's
 // context can shorten but not extend that bound.
@@ -80,7 +91,7 @@ func aggregate(target string, zone Zone, sent int, rtts []time.Duration) Result 
 // target, socket creation, marshal error). Ordinary packet loss and read
 // timeouts are not errors: they are reflected in the Result's loss ratio
 // and absent latency.
-func Probe(ctx context.Context, target string, zone Zone) (Result, error) {
+func (p *Prober) Probe(ctx context.Context, target string, zone Zone) (Result, error) {
 	ip := net.ParseIP(target)
 	if ip == nil {
 		return Result{}, fmt.Errorf("probe: %q is not an IP literal", target)
@@ -89,7 +100,7 @@ func Probe(ctx context.Context, target string, zone Zone) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, BurstTimeout)
 	defer cancel()
 
-	rtts, err := burst(ctx, ip)
+	rtts, err := burst(ctx, p.pace, ip)
 	if err != nil {
 		// Setup failed; report full loss for this cycle.
 		return aggregate(target, zone, BurstSize, nil), err

@@ -9,7 +9,7 @@ import (
 )
 
 // ProbeFunc is the per-target probe primitive. The engine calls it once
-// per target per cycle. Production wiring passes Probe; tests pass an
+// per target per cycle. Production wiring passes Prober.Probe; tests pass an
 // in-memory fake so cycle assembly can be exercised without opening
 // ICMP sockets.
 type ProbeFunc func(ctx context.Context, target string, zone Zone) (Result, error)
@@ -37,11 +37,8 @@ type Engine struct {
 }
 
 // NewEngine constructs an Engine bound to the supplied probe primitive.
-// Pass Probe for production. Pass a fake for tests.
+// Pass a Prober's Probe for production. Pass a fake for tests.
 func NewEngine(cfg EngineConfig, p ProbeFunc) *Engine {
-	if p == nil {
-		p = Probe
-	}
 	return &Engine{cfg: cfg, probe: p}
 }
 

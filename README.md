@@ -33,7 +33,7 @@ See [configs/config.example.yaml](./configs/config.example.yaml) for the shape
 of the configuration file. The exporter binds via the environment variables
 `NETVITALS_BIND_ADDR` (default `0.0.0.0`) and `NETVITALS_PORT` (default
 `9876`). All probe targets must be IP literals — DNS lookups during outages
-are not allowed.
+are not allowed. At most 25 targets are accepted, the gateway included.
 
 The exporter exposes three HTTP endpoints:
 

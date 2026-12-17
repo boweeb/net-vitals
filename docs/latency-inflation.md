@@ -1,6 +1,6 @@
 ---
 title: Probe latency is inflated relative to ping
-status: open (cause identified; fix planned in plan 5)
+status: fixed, not released (paced sends, plan 5)
 created: 2026-12-16
 author: Jesse Butcher (with Claude)
 see also:
@@ -18,7 +18,7 @@ This was originally bundled into the report that led to [plan 1](./plan-1-icmp-c
 Loss reporting is not known to be affected.
 
 This doc records the observations and the [analysis](#analysis-2026-12-17) of them.
-The fix is [plan 5](./plan-5-probe-pacing.md): pace the sends.
+The fix, pacing the sends, is implemented per [plan 5](./plan-5-probe-pacing.md), which records the results.
 
 ## Observations
 
@@ -59,7 +59,7 @@ Same host as above, one session, short samples.
 All RTTs are medians in ms.
 
 **Conclusion:** the inflation comes from sending every echo request at once, and the delay depends on the gateway being in the path.
-Pacing the sends removed it in a Python prototype; the exporter itself has not been paced.
+Pacing the sends removed it in a Python prototype, and later in the exporter.
 
 ### Where the delay is added
 
@@ -117,6 +117,7 @@ The 10 ms row is in line with those.
 ### Idle gap
 
 `ping` to the gateway averaged 6.6–10.3 across intervals of 0.2, 1, and 5 s, with no trend by interval.
+A local exporter container, probing every 30 s, may still have been running during this `ping` test; it had stopped before the burst experiments.
 In paced bursts, the first packet after an idle period was about 3 ms slower than the rest.
 
 ### Exporter

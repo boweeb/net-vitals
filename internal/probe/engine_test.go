@@ -53,16 +53,6 @@ func successResult(lat time.Duration) Result {
 	}
 }
 
-func TestNewEngineDefaultsToProbeWhenNil(t *testing.T) {
-	eng := NewEngine(EngineConfig{}, nil)
-	if eng.probe == nil {
-		t.Fatal("expected default probe func to be installed")
-	}
-	if _, err := eng.probe(context.Background(), "not-an-ip", ZoneRemote); err == nil {
-		t.Fatal("expected default probe func to reject a non-IP target")
-	}
-}
-
 func TestEngineCycleAssembly(t *testing.T) {
 	const ms = time.Millisecond
 

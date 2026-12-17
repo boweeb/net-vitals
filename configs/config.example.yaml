@@ -2,7 +2,7 @@
 #
 # Documents the configuration shape consumed by internal/config. All
 # targets must be IP literals — DNS lookups during outages are not
-# allowed.
+# allowed. At most 25 targets, the gateway included.
 
 # Probe ticker interval.
 interval: 30s

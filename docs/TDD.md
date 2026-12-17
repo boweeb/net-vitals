@@ -15,11 +15,12 @@
 - **Zone A (Local):** Concurrent pings to internal infrastructure (Gateway, APs, Switches).
 - **Zone B (Remote):** Concurrent pings to a pool of public Anycast endpoints. **Mandatory:** Targets must be defined by IP address to avoid DNS-lookup dependencies during outages.
 - **ICMP Implementation:** Using `golang.org/x/net/icmp` with a strict **5-second context timeout** per probe to prevent overlapping cycles.
+- **Pacing:** Echo requests are scheduled at least 10 ms apart across all targets. Requests sent together are delayed on the path, which inflates RTT (see [latency-inflation.md](./latency-inflation.md)). Config is limited to 25 targets, the gateway included, to bound the send schedule.
 
 
 ### 2.2 Metrics & Logic (Prometheus Schema)
 
-- `netvitals_latency_seconds`: Gauge labeled by `zone` and `target`.
+- `netvitals_latency_seconds`: Gauge labeled by `zone` and `target`. Unloaded path RTT: the mean of the replies to paced requests.
 - `netvitals_packet_loss_ratio`: Gauge (0.0 to 1.0) representing loss in the current window.
 - `netvitals_composite_latency_seconds`: Calculated **Trimmed Mean** (dropping min/max) for the Remote Zone.
 - `netvitals_status_code`: Enum gauge:
@@ -96,7 +97,7 @@ To support the "1 Year" view without lagging the UI, the Prometheus deployment w
 ## 6. Implementation Detail: Go Architecture
 
 1. **The Collector:** Implements `prometheus.Collector`. It serves the results of the _most recent_ internal ticker cycle upon scrape.
-2. **The Prober:** Uses `sync.WaitGroup` to fire all pings in parallel. Results are cached in a thread-safe `atomic.Value` or Mutex-protected struct.
+2. **The Prober:** Uses `sync.WaitGroup` to probe all targets concurrently, with one shared pacer spacing their sends. Results are cached in a thread-safe `atomic.Value` or Mutex-protected struct.
 3. **Security:** The exporter needs no privileges beyond a host `net.ipv4.ping_group_range` that includes its GID (see §5.1). The container runs as a non-root user, with all capabilities dropped, a read-only root filesystem, and `no-new-privileges`.
 
 

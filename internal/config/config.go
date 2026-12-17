@@ -22,6 +22,10 @@ const (
 
 	defaultBindAddr = "0.0.0.0"
 	defaultPort     = 9876
+
+	// maxTargets bounds the gateway plus both zones. Sends are paced, so
+	// this keeps a cycle's send schedule short against the probe deadline.
+	maxTargets = 25
 )
 
 // Zones holds the two probe zones. Targets must be IP literals — DNS lookups
@@ -142,6 +146,9 @@ func (c *Config) Validate() error {
 	}
 	if len(c.Zones.Remote) == 0 {
 		return errors.New("config: zones.remote must list at least one IP literal")
+	}
+	if n := 1 + len(c.Zones.Local) + len(c.Zones.Remote); n > maxTargets {
+		return fmt.Errorf("config: %d targets including the gateway, at most %d allowed", n, maxTargets)
 	}
 	for i, ip := range c.Zones.Remote {
 		if net.ParseIP(ip) == nil {
