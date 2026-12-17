@@ -56,14 +56,15 @@ kos:
       - "{{ if or .IsSnapshot (not .Prerelease) }}latest{{ end }}"
     creation_time: "{{.CommitTimestamp}}"
 
-# For ko images ${artifact} is already repo@sha256:..., so this signs by digest.
-# Do not append @${digest}: cosign rejects the doubled digest.
+# Signs by digest. For ko images ${artifact} is the bare repository in the
+# goreleaser version the workflows pin. Older versions, such as 2.14.0, include
+# the digest in it, which doubles the digest here.
 docker_signs:
   - cmd: cosign
     artifacts: manifests
     args:
       - sign
-      - ${artifact}
+      - ${artifact}@${digest}
       - --yes
     output: true
 
@@ -74,6 +75,5 @@ release:
     name: net-vitals
 
 changelog:
-  # Built by GitHub from merged PR titles. With no previous tag (the first
-  # release), goreleaser falls back to the raw git log, merge commits included.
+  # Built by GitHub from the PRs merged since the previous tag.
   use: github-native

@@ -12,7 +12,7 @@ The reasoning behind this workflow is in [plan 4](./docs/plan-4-repo-configurati
 - Go, [Task](https://taskfile.dev), and [GitButler](https://gitbutler.com) (`but`).
 - [golangci-lint](https://golangci-lint.run) v2 for `task lint`. CI pins the version in [ci.yml](./.github/workflows/ci.yml).
 - `gh` for merging stacks and for `task release`.
-- goreleaser, syft, and Docker for `task release:snapshot`.
+- goreleaser, syft, and Docker for `task release:snapshot`. CI pins an exact goreleaser version in [release.yml](./.github/workflows/release.yml); signing behaves differently across versions.
 
 ## Change
 
@@ -22,7 +22,7 @@ The reasoning behind this workflow is in [plan 4](./docs/plan-4-repo-configurati
 4. Address review by amending the commit that owns the change, then `but push <top-branch>`.
 
 Commit subjects are short and imperative, with an optional `area:` prefix.
-Release notes are generated from PR titles, except for the first release, which gets the git log.
+Release notes are generated from the titles of PRs merged since the previous tag, release candidates included.
 
 ## Land
 
