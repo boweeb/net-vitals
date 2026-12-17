@@ -62,8 +62,6 @@ If the range excludes it, every target reports full loss and the exporter logs a
 If this host still runs the old native systemd service, it holds the exporter's port.
 Follow the [migration steps](./docs/plan-3-container-packaging.md#migration-on-existing-hosts) instead, which stop it before starting the container.
 
-Until the first stable release is published, the default image does not exist: use a [local build](#images-and-releases).
-
 ```sh
 # Edit the gateway and targets. The file must be readable by UID 65532.
 cp configs/config.example.yaml configs/config.yaml
@@ -94,7 +92,7 @@ Long-term recording rules live in [deploy/prometheus/rules/](./deploy/prometheus
 
 Releases are cut with `task release -- vX.Y.Z` (see [CONTRIBUTING.md](./CONTRIBUTING.md#release)).
 The `v*` tag it creates runs the [release workflow](./.github/workflows/release.yml), which publishes `ghcr.io/boweeb/net-vitals` with the version and `latest` tags (prereleases get only the version tag).
-GHCR may create the package as private; after the first release, make it public in the package settings or `docker login ghcr.io` before pulling.
+The package is public, so pulling needs no login.
 
 To run a local build instead of a published image (needs goreleaser, syft, and Docker):
 

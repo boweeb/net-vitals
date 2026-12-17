@@ -1,6 +1,6 @@
 ---
 title: Repository configuration and workflows for GitButler, GitHub, and goreleaser
-status: accepted (phases 1-3 implemented)
+status: accepted (implemented)
 created: 2026-12-16
 author: Jesse Butcher (with Claude)
 depends on:
@@ -295,11 +295,11 @@ Settings changes, made after `ci.yml` is on `main` so the required check names e
 
 ### Phase 4: Prove the release path
 
-- [ ] Tag `v0.1.0-rc.2` (`rc.1` failed at signing) and verify the release assets, the signatures with `cosign verify`, and the GHCR package
+- [x] Tag `v0.1.0-rc.2` (`rc.1` failed at signing) and verify the release assets, the signatures with `cosign verify`, and the GHCR package
 - [x] Make the GHCR package public
-- [ ] Enable immutable releases and confirm another rc still publishes
-- [ ] Tag `v0.1.0`
-- [ ] Run the pending [host migration](./plan-3-container-packaging.md#migration-on-existing-hosts) against the published image
+- [x] Enable immutable releases and confirm another rc still publishes
+- [x] Tag `v0.1.0`
+- [x] Run the pending [host migration](./plan-3-container-packaging.md#migration-on-existing-hosts) against the published image
 
 ## Out of Scope
 

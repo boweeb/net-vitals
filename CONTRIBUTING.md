@@ -89,6 +89,7 @@ When one changes, update this section in the same piece of work.
 | Ruleset `main: PR and CI required` | On the default branch: PR required with no approvals, merge commits only, the [CI](./.github/workflows/ci.yml) jobs required, force push and deletion blocked. No bypass actors, admins included. Branches need not be up to date with `main` to merge. |
 | Ruleset `v* tags: admin-only creation` | Only admins can create a `v*` tag |
 | Ruleset `v* tags: immutable` | `v*` tags cannot be moved or deleted. No bypass actors. |
+| Immutable releases | On. A published release's assets and tag cannot change. |
 | Merging | Merge commits only, head branches deleted on merge, auto-merge off, no "Update branch" suggestions |
 | Allowed actions | GitHub-owned, plus an explicit list of third-party actions. Full-length SHA pins required. |
 | Workflow token | Read-only by default, and Actions cannot approve PRs |
@@ -129,6 +130,7 @@ gh api -i "${repo}/vulnerability-alerts"
 gh api "${repo}/automated-security-fixes"
 gh api "${repo}/code-scanning/default-setup"
 gh api "${repo}/private-vulnerability-reporting"
+gh api "${repo}/immutable-releases"
 ```
 
 ## Bad Release
