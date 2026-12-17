@@ -268,7 +268,7 @@ It contains `ci.yml`, so it is the first PR gated by its own CI.
 - [x] Harden `release.yml`: ancestry check, `GORELEASER_CURRENT_TAG: ${{ github.ref_name }}`, SHA pins, per-job permissions
 - [x] Run vet and tests in their own job with read-only permissions and `persist-credentials: false` on checkout, and make the publishing job depend on it. Today `go test` runs code from the tag in a job whose persisted token can write.
 - [x] Give the release workflow a `concurrency` group without `cancel-in-progress`, so overlapping releases do not race to move `latest`
-- [x] goreleaser: build targets per D8, sign images by digest (already the case, see below), reproducible timestamps, changelog
+- [x] goreleaser: build targets per D8, sign images by digest (see below), reproducible timestamps, changelog
 - [x] Update the target platform in `AGENTS.md` per D8
 - [x] Add `toolchain` to `go.mod`
 - [x] Add `dependabot.yml`
@@ -279,7 +279,7 @@ It contains `ci.yml`, so it is the first PR gated by its own CI.
 
 Found while implementing:
 
-- Image signing needed no change. For ko images, goreleaser's `${artifact}` is already `repo@sha256:...`, and the proposed `${artifact}@${digest}` makes cosign reject a doubled digest. Verified against a local registry with goreleaser 2.14.0.
+- Image signing first appeared to need no change: with the local goreleaser 2.14.0, `${artifact}` for ko images is already `repo@sha256:...`. The release workflow installed a newer version, where `${artifact}` is the bare repository, so `v0.1.0-rc.1` pushed an image and then failed to sign it. Signing now uses `${artifact}@${digest}`, and both workflows pin goreleaser 2.20.6. Dependabot does not move that pin.
 - Grafana's admin password is now required by compose, so the [host migration](./plan-3-container-packaging.md#migration-on-existing-hosts) creates `.env` before it stops the old exporter.
 
 ### Phase 3: Turn on enforcement
@@ -295,9 +295,9 @@ Settings changes, made after `ci.yml` is on `main` so the required check names e
 
 ### Phase 4: Prove the release path
 
-- [ ] Tag `v0.1.0-rc.1` and verify the release assets, the signatures with `cosign verify`, and the GHCR package
-- [ ] Make the GHCR package public
-- [ ] Enable immutable releases and confirm a second rc still publishes
+- [ ] Tag `v0.1.0-rc.2` (`rc.1` failed at signing) and verify the release assets, the signatures with `cosign verify`, and the GHCR package
+- [x] Make the GHCR package public
+- [ ] Enable immutable releases and confirm another rc still publishes
 - [ ] Tag `v0.1.0`
 - [ ] Run the pending [host migration](./plan-3-container-packaging.md#migration-on-existing-hosts) against the published image
 
