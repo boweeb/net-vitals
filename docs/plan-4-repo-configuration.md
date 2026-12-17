@@ -1,6 +1,6 @@
 ---
 title: Repository configuration and workflows for GitButler, GitHub, and goreleaser
-status: accepted (phases 1 and 2 implemented)
+status: accepted (phases 1-3 implemented)
 created: 2026-12-16
 author: Jesse Butcher (with Claude)
 depends on:
@@ -286,12 +286,12 @@ Found while implementing:
 
 Settings changes, made after `ci.yml` is on `main` so the required check names exist.
 
-- [ ] `main` ruleset
+- [x] `main` ruleset
 - [x] `v*` tag rulesets, applied ahead of the rest of this phase: creation restricted to admins, update and deletion blocked for everyone
-- [ ] Actions allowlist and SHA pinning requirement
-- [ ] Dependabot alerts, CodeQL, private vulnerability reporting
-- [ ] Wiki and Projects off, topics set
-- [ ] Record the applied settings in `CONTRIBUTING.md`, with the `gh api` commands to inspect them
+- [x] Actions allowlist and SHA pinning requirement
+- [x] Dependabot alerts, CodeQL, private vulnerability reporting
+- [x] Wiki and Projects off, topics set
+- [x] Record the applied settings in `CONTRIBUTING.md`, with the `gh api` commands to inspect them
 
 ### Phase 4: Prove the release path
 
