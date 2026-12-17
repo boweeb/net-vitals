@@ -68,8 +68,8 @@ Remove rather than maintain a second deployment contract (PLAN.md already warns 
 
 ## Migration on Existing Hosts
 
-- [ ] Stop and disable the systemd unit, remove the installed binary and unit file, and remove the `netvitals` system user if no longer needed. Preserve or relocate `/etc/netvitals/config.yaml` for the container's bind mount.
-- [ ] Bring up the compose stack and confirm Prometheus scrapes the containerized exporter with no gap beyond the cutover.
+- [x] Stop and disable the systemd unit, remove the installed binary and unit file, and remove the `netvitals` system user if no longer needed. Preserve or relocate `/etc/netvitals/config.yaml` for the container's bind mount.
+- [x] Bring up the compose stack and confirm Prometheus scrapes the containerized exporter with no gap beyond the cutover.
 
 On a host with the old `task install` layout, from the repo root. The native install is removed last, so there is a way back until the container is confirmed working.
 
