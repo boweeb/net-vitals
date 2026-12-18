@@ -7,6 +7,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"golang.org/x/net/icmp"
+	"golang.org/x/net/ipv4"
 )
 
 // Set by the operator to opt in, and by the test itself once re-executed
@@ -77,12 +80,31 @@ func testBurstPacing(t *testing.T) {
 	if res.Received != BurstSize {
 		t.Fatalf("received %d/%d", res.Received, BurstSize)
 	}
-	if res.Latency >= SendGap/2 {
-		t.Errorf("latency %v, want under %v", res.Latency, SendGap/2)
+	// Counting the waits would give a mean of 1.5 SendGap.
+	if res.Latency >= SendGap {
+		t.Errorf("latency %v, want under %v", res.Latency, SendGap)
 	}
 	if want := (BurstSize - 1) * SendGap; elapsed < want {
 		t.Errorf("burst took %v, want at least %v of pacing", elapsed, want)
 	}
+}
+
+// echoRequestTimes returns when each of the next n echo requests on conn was
+// read, giving up at the read deadline.
+func echoRequestTimes(conn *icmp.PacketConn, n int) []time.Time {
+	times := make([]time.Time, 0, n)
+	buf := make([]byte, 1500)
+	for len(times) < n {
+		size, _, err := conn.ReadFrom(buf)
+		if err != nil {
+			break
+		}
+		at := time.Now()
+		if m, err := icmp.ParseMessage(protocolICMPv4, buf[:size]); err == nil && m.Type == ipv4.ICMPTypeEcho {
+			times = append(times, at)
+		}
+	}
+	return times
 }
 
 // Concurrent probes on one Prober share its send schedule.
@@ -92,8 +114,20 @@ func testBurstShared(t *testing.T) {
 	results := make([]Result, probes)
 	errs := make([]error, probes)
 
+	// A raw socket, available as root in the namespace, sees the requests
+	// as they are sent.
+	raw, err := icmp.ListenPacket("ip4:icmp", "127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = raw.Close() }()
+	if err := raw.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan []time.Time, 1)
+	go func() { seen <- echoRequestTimes(raw, probes*BurstSize) }()
+
 	var wg sync.WaitGroup
-	start := time.Now()
 	for i := range probes {
 		wg.Add(1)
 		go func() {
@@ -102,15 +136,21 @@ func testBurstShared(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	elapsed := time.Since(start)
 
 	for i := range probes {
 		if errs[i] != nil || results[i].Received != BurstSize {
 			t.Errorf("probe %d: received %d/%d, err %v", i, results[i].Received, BurstSize, errs[i])
 		}
 	}
-	if want := (probes*BurstSize - 1) * SendGap; elapsed < want {
-		t.Errorf("probes took %v, want at least %v of shared pacing", elapsed, want)
+	times := <-seen
+	if len(times) != probes*BurstSize {
+		t.Fatalf("saw %d echo requests, want %d", len(times), probes*BurstSize)
+	}
+	// Half the schedule leaves room for a late reader, and is still more than
+	// bursts sent together, or paced only within themselves, would take.
+	got := times[len(times)-1].Sub(times[0])
+	if want := (probes*BurstSize - 1) * SendGap / 2; got < want {
+		t.Errorf("echo requests spanned %v, want at least %v", got, want)
 	}
 }
 
@@ -142,7 +182,8 @@ func testBurstCancel(t *testing.T) {
 				t.Errorf("received %d, want %d", res.Received, tt.received)
 			}
 			// Returning before the cancel would mean the burst never waited.
-			if elapsed < 150*time.Millisecond || elapsed > time.Second {
+			// Ignoring it would take the whole BurstTimeout.
+			if elapsed < 150*time.Millisecond || elapsed > BurstTimeout/2 {
 				t.Errorf("burst returned after %v, want about 200ms", elapsed)
 			}
 		})
