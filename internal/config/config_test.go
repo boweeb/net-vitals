@@ -3,8 +3,11 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/boweeb/net-vitals/internal/probe"
 )
 
 func validConfig() *Config {
@@ -75,6 +78,22 @@ func TestValidate(t *testing.T) {
 		{
 			name:    "non-IP remote target is rejected",
 			mutate:  func(c *Config) { c.Zones.Remote = []string{"1.1.1.1", "dns.example"} },
+			wantErr: true,
+		},
+		{
+			name: "target limit is accepted",
+			mutate: func(c *Config) {
+				c.Zones.Local = nil
+				c.Zones.Remote = slices.Repeat([]string{"1.1.1.1"}, maxTargets-1)
+			},
+			wantErr: false,
+		},
+		{
+			name: "over the target limit is rejected",
+			mutate: func(c *Config) {
+				c.Zones.Local = []string{"192.168.1.2"}
+				c.Zones.Remote = slices.Repeat([]string{"1.1.1.1"}, maxTargets-1)
+			},
 			wantErr: true,
 		},
 	}
@@ -284,5 +303,12 @@ func TestLoadExampleConfig(t *testing.T) {
 	}
 	if _, err := Load(path); err != nil {
 		t.Fatalf("Load(%s): %v", path, err)
+	}
+}
+
+// The target limit and the probe pacing are set apart; keep them consistent.
+func TestTargetLimitFitsSendBudget(t *testing.T) {
+	if got := maxTargets * probe.BurstSize * probe.SendGap; got > time.Second {
+		t.Errorf("send schedule at the limit is %v, want at most 1s", got)
 	}
 }

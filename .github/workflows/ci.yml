@@ -41,20 +41,26 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./...
-      - name: Live probe test in a network namespace
+      - name: Live probe tests in a network namespace
         run: |
           # Ubuntu runners restrict unprivileged user namespaces through AppArmor.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          out="$(NETVITALS_NETNS_TEST=1 go test -count=1 -run '^TestBurstCrosstalk$' -v ./internal/probe 2>&1)" || {
+          out="$(NETVITALS_NETNS_TEST=1 go test -count=1 -run '^TestBurst' -v ./internal/probe 2>&1)" || {
             printf '%s\n' "${out}"
             exit 1
           }
           printf '%s\n' "${out}"
           # A skipped, renamed, or moved test also exits 0, so require the pass line.
-          if grep -q -- '--- SKIP' <<<"${out}" || ! grep -q -- '^--- PASS: TestBurstCrosstalk ' <<<"${out}"; then
-            echo '::error::netns test did not run and pass'
+          if grep -q -- '--- SKIP' <<<"${out}"; then
+            echo '::error::netns test skipped'
             exit 1
           fi
+          for name in Crosstalk Pacing Shared Cancel; do
+            if ! grep -q -- "^--- PASS: TestBurst${name} " <<<"${out}"; then
+              echo "::error::TestBurst${name} did not run and pass"
+              exit 1
+            fi
+          done
 
   build:
     runs-on: ubuntu-latest

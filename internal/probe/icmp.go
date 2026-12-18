@@ -20,15 +20,16 @@ const (
 )
 
 // burst opens an unprivileged ICMP datagram socket, sends BurstSize echo
-// requests to ip, and collects matching replies until all are received or
-// the context expires. It returns the RTTs of successful replies in arrival
+// requests to ip in slots from pace, and collects matching replies until all
+// are received or the context ends. Replies are read between sends, so the
+// wait for a slot is never counted as RTT. It returns the RTTs of successful replies in arrival
 // order.
 //
 // The kernel assigns each socket its own echo ID and delivers only that
 // socket's replies, which keeps concurrent bursts isolated. No capabilities
 // are needed, but net.ipv4.ping_group_range must include a GID of the
 // process (the sysctl covers IPv6 too).
-func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
+func burst(ctx context.Context, pace *pacer, ip net.IP) ([]time.Duration, error) {
 	var (
 		network    string
 		listenAddr string
@@ -61,12 +62,59 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		return nil, fmt.Errorf("probe: set deadline: %w", err)
 	}
 
+	// A blocked read does not see cancellation, so expire it.
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetReadDeadline(time.Unix(1, 0)) })
+	defer stop()
+
 	dst := &net.UDPAddr{IP: ip}
 
 	// sendTimes tracks every sequence number we successfully transmitted,
 	// so we can match replies and skip dropped sends without inflating
 	// the expected reply count.
 	sendTimes := make(map[int]time.Time, BurstSize)
+	rtts := make([]time.Duration, 0, BurstSize)
+	buf := make([]byte, 1500)
+
+	// receive records replies until the read deadline, returning nil, or
+	// until no more can be read. With drain set it also returns once nothing
+	// is outstanding.
+	receive := func(until time.Time, drain bool) error {
+		if until.After(deadline) {
+			until = deadline
+		}
+		if err := conn.SetReadDeadline(until); err != nil {
+			return err
+		}
+		// Checked after setting the deadline, which may have overwritten
+		// the one set on cancellation.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		for !drain || len(sendTimes) > 0 {
+			n, peer, err := conn.ReadFrom(buf)
+			if err != nil {
+				var netErr net.Error
+				if errors.As(err, &netErr) && netErr.Timeout() {
+					return ctx.Err()
+				}
+				return err
+			}
+			recvAt := time.Now()
+
+			seq, ok := replySeq(protocol, buf[:n], peer, ip)
+			if !ok {
+				continue
+			}
+			sentAt, ok := sendTimes[seq]
+			if !ok {
+				continue
+			}
+			delete(sendTimes, seq)
+			rtts = append(rtts, recvAt.Sub(sentAt))
+		}
+		return nil
+	}
+
 	for seq := 0; seq < BurstSize; seq++ {
 		msg := icmp.Message{
 			Type: msgType,
@@ -80,6 +128,9 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		if err != nil {
 			return nil, fmt.Errorf("probe: marshal seq %d: %w", seq, err)
 		}
+		if err := receive(pace.reserve(), false); err != nil {
+			return rtts, nil
+		}
 		sentAt := time.Now()
 		if _, err := conn.WriteTo(b, dst); err != nil {
 			// Skip this sequence; subsequent sequences may still succeed.
@@ -88,31 +139,8 @@ func burst(ctx context.Context, ip net.IP) ([]time.Duration, error) {
 		sendTimes[seq] = sentAt
 	}
 
-	sentCount := len(sendTimes)
-	rtts := make([]time.Duration, 0, BurstSize)
-	buf := make([]byte, 1500)
-	for len(rtts) < sentCount {
-		if err := ctx.Err(); err != nil {
-			break
-		}
-		n, peer, err := conn.ReadFrom(buf)
-		if err != nil {
-			// Read deadline reached or other read error: stop collecting.
-			break
-		}
-		recvAt := time.Now()
-
-		seq, ok := replySeq(protocol, buf[:n], peer, ip)
-		if !ok {
-			continue
-		}
-		sentAt, ok := sendTimes[seq]
-		if !ok {
-			continue
-		}
-		delete(sendTimes, seq)
-		rtts = append(rtts, recvAt.Sub(sentAt))
-	}
+	// A failure here only ends collection; missing replies count as loss.
+	_ = receive(deadline, true)
 
 	return rtts, nil
 }
