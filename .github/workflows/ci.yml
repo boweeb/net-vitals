@@ -134,3 +134,15 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  # Fails unless every other job succeeded, so that one check stands for all of CI.
+  # Add new jobs to `needs`. `always()` matters: GitHub treats a skipped required check as passing.
+  ci-ok:
+    if: always()
+    needs: [lint, test, build, goreleaser-check, promtool, govulncheck]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<<"${RESULTS}"
